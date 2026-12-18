@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux เบื้องต้น</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/trirong@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/sarabun@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/700.css">
+<style>
+/* ชุดสี B (ฟ้ามืด + เขียว, สีเรียบ) + กระดาษสีครีมแปะในกล่อง
+   --- ตัวเว็บ (มืด) ---
+   Deep   #18132F  แถบบน / กล่องโค้ด         Night  #1C1640  พื้นหลัง / หัวตาราง / โค้ดในบรรทัด
+   Lagoon #2C2452  พื้นหัวข้อใหญ่             Teal   #3A3068  การ์ด / กล่องเนื้อหา / เส้นจาง
+   Pine   #5E5090  ขอบ / เส้น / แถบแฟ้ม / การ์ดพิเศษ
+   Moss   #7466A8  เส้นใต้แถบบน / เทป NOTE / ป้ายโจทย์ฝึก
+   Sage   #C4B8E0  ตัวหนังสือรอง             Mist   #ECE6F4  ตัวหนังสือหลัก / ป้ายเลข
+   Amber  #E2AE6B  คีย์เวิร์ดในโค้ด
+   --- กระดาษ (แผงสมุด .ruled และ note) ---
+   Paper  #EFE8DB  พื้นกระดาษ               InkB   #1A3340  ตัวหนังสือบนกระดาษ
+   Tan    #D4C8B5  โค้ดในบรรทัดบนกระดาษ     Rust   #B56A4F  เส้นขอบกระดาษ
+   Brick  #9A4F36  คำสำคัญ (ตัวหนา) */
+:root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:#1C1640}
+body{font-family:'Sarabun',sans-serif;color:#ECE6F4}
+
+/* ===== แถบด้านบน (ติดจอตอนเลื่อน) ===== */
+.topbar{position:sticky;top:0;z-index:50;background:#18132F;border-bottom:2px solid #7466A8;box-shadow:inset 3px 0 0 #5E5090}
+.topbar-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+/* แถบบนสูงเท่ากันทุกหน้า: 2 ชุดซ้อนกันในช่องเดียว แล้วจางสลับ */
+.bar-stack{display:grid;grid-template-columns:minmax(0,1fr)}
+.bar-panel{grid-area:1/1;width:100%;height:60px;padding-top:0;padding-bottom:0;transition:opacity .35s ease,visibility 0s}
+.topbar[data-mode="menu"] #lessonBar,.topbar[data-mode="lesson"] #menuBar{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s .35s}
+.back{display:inline-flex;align-items:center;white-space:nowrap;font-weight:700;font-size:14px;cursor:pointer;padding:7px 12px;border:2px solid rgba(130,116,180,.45);border-radius:8px;color:#ECE6F4;text-decoration:none;overflow:hidden;flex:none;transition:border-color .25s,background-color .25s,transform .1s}
+.back:hover{border-color:#C4B8E0;background:rgba(214,204,232,.07)}
+.back:active{transform:scale(.97);background:rgba(214,204,232,.12)}
+.back .tx{margin-left:6px}
+.back .ar{display:inline-block;transition:transform .3s}
+.back:hover .ar{transform:translateX(-3px)}
+.back .q{display:inline-block;width:0;margin-left:0;font-family:'Fraunces',serif;font-weight:700;font-size:20px;line-height:1;opacity:0;transform:translateX(22px);transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .25s,width .3s,margin .3s;color:#C4B8E0}
+.back:hover .q{width:12px;margin-left:5px;opacity:1;transform:none}
+.divider{flex:none;width:2px;height:30px;background:#5E5090;border-radius:1px}
+.tabs{display:flex;align-items:center;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px 0;scroll-behavior:smooth;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.t{position:relative;z-index:1;flex:none;display:flex;align-items:center;gap:7px;white-space:nowrap;font:inherit;font-size:14px;cursor:pointer;padding:8px 14px;border:0;border-radius:8px;background:transparent;color:#C4B8E0;transition:color .3s,background-color .25s,transform .1s}
+.t .n,.t .lb{opacity:.6}
+.t:first-child{margin-left:8px}
+.t:last-child{margin-right:8px}
+.t svg{position:absolute;left:0;top:0;pointer-events:none}
+.t path{fill:none;stroke-width:2;stroke-linecap:round}
+.t .base{stroke:#3A3068;transition:stroke .25s}
+.t:hover{background:rgba(214,204,232,.07)}
+.t:hover .n,.t:hover .lb{opacity:1!important}
+.t:hover .base{stroke:#C4B8E0}
+.t:hover .lb{color:#ECE6F4}
+.t:active{transform:scale(.97);background:rgba(214,204,232,.12)}
+.lb{display:inline-grid;transition:color .25s,opacity .3s}
+.lb::after{content:attr(data-t);font-weight:700;visibility:hidden;height:0;overflow:hidden}
+.n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:12px;font-weight:700;border-radius:50%;border:1.5px solid #5E5090;transition:background .3s,color .3s,border-color .3s,opacity .3s}
+.t:hover .n{border-color:#C4B8E0}
+.ln{flex:none;width:24px;margin:0 -2px;height:3px;background:#3A3068;position:relative;z-index:0;overflow:hidden}
+.ln .f{position:absolute;left:0;top:0;bottom:0;width:0;background:#C4B8E0}
+
+/* ===== หน้าเนื้อหา ===== */
+.pg{max-width:760px;margin:0 auto;padding:32px 16px 48px;line-height:1.8}
+.topic[hidden]{display:none}
+@keyframes inR{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+
+/* หัวข้อใหญ่ */
+.hd{padding:18px 20px;border-radius:12px;background:#2C2452;border-left:4px solid #C4B8E0;margin-bottom:22px}
+.hd h1{margin:0;font-family:'Trirong',serif;font-weight:700;font-size:32px;line-height:1.35;color:#ECE6F4}
+
+/* หัวข้อย่อย = แท็บ + ดาวเคราะห์ */
+.sec{margin-bottom:26px}
+.sec:last-child{margin-bottom:0}
+.row{display:flex;align-items:flex-end}
+.tab{background:#5E5090;border-radius:10px 10px 0 0;padding:8px 18px}
+.tab h2{margin:0;font-family:'Trirong',serif;font-weight:700;font-size:21px;line-height:1.4;color:#ECE6F4;white-space:nowrap}
+.deco{flex:1;overflow:hidden;margin-left:8px;line-height:0;height:62px;position:relative}
+.deco svg{position:absolute;left:0;bottom:0} /* ไม่ให้ขนาดภาพย้อนไปดันขนาดช่อง */
+
+/* กล่องเนื้อหา */
+.box{background:#3A3068;border:3px solid #5E5090;border-radius:0 12px 12px 12px;padding:18px 22px;color:#ECE6F4}
+#lessonView p{margin:0;font-size:16px}
+.c{font-family:var(--mono);font-size:13.5px;background:#1C1640;color:#ECE6F4;padding:1px 6px;border-radius:4px}
+
+/* แผงเส้นสมุด */
+.ruled{color:#1A3340;box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 10px rgba(6,3,18,.35);background-color:#EFE8DB;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 28px,rgba(58,48,104,.22) 28px,rgba(58,48,104,.22) 29px);background-position:0 9px;border-radius:8px;padding:9px 16px 9px 30px;position:relative}
+.ruled::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:2px;background:#B56A4F}
+.ruled p{line-height:29px}
+.ruled .c{background:#D4C8B5;color:#1C1640}
+.ruled b{color:#9A4F36}   /* คำสำคัญ */
+.ruled + .ruled{margin-top:14px}
+
+/* note + เทป */
+.note{margin-top:20px;padding-left:44px}
+.note::before{left:30px}
+.tape{position:absolute;left:-18px;top:-0.5px;width:74px;height:22px;transform:rotate(-22deg);background:#7466A8;opacity:.95;color:#F1EDE2;font-weight:700;font-size:11px;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;z-index:1;
+clip-path:polygon(0 8%,4% 0,8% 10%,12% 0,16% 8%,20% 0,80% 0,84% 9%,88% 0,92% 8%,96% 0,100% 10%,100% 92%,96% 100%,92% 90%,88% 100%,84% 92%,80% 100%,20% 100%,16% 91%,12% 100%,8% 90%,4% 100%,0 92%)}
+
+/* ตาราง */
+/* ตาราง = กระดาษแปะเทปสองมุม (สคริปต์ห่อ <table class="tb"> ด้วย .tb-paper ให้เอง) */
+.tb-paper{position:relative;background:#EFE8DB;color:#1A3340;border-radius:8px;padding:14px 16px 10px;margin:22px 0 0;box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 10px rgba(6,3,18,.35)}
+.tb-paper .tp{position:absolute;top:-10px;width:74px;height:22px;background:#7466A8;opacity:.92;transform:rotate(-8deg);
+clip-path:polygon(0 10%,6% 0,12% 10%,18% 0,82% 0,88% 10%,94% 0,100% 10%,100% 90%,94% 100%,88% 90%,82% 100%,18% 100%,12% 90%,6% 100%,0 90%)}
+.tb-paper .tp.l{left:-14px}
+.tb-paper .tp.r{right:-14px;transform:rotate(8deg)}
+.tb{width:100%;border-collapse:collapse;font-size:15px}
+.tb th{text-align:left;padding:4px 14px 8px;font-size:13px;letter-spacing:1px;color:#9A4F36;font-weight:700;border-bottom:1.5px solid #1A3340}
+.tb td{padding:9px 14px;border-bottom:1px dashed rgba(58,48,104,.35)}
+.tb tr:last-child td{border-bottom:0}
+.tb td:first-child{font-weight:700}
+.tb th+th,.tb td+td{border-left:1px dashed rgba(58,48,104,.35)}   /* เส้นคั่นคอลัมน์ */
+.tb .c{background:#D4C8B5;color:#1C1640}
+
+/* ===== ชี้/แตะกรอบ: ยกขึ้น + ไฮไลต์ ===== */
+.hd,.sec,.ruled,.tb-paper,.cb-wrap,.out,.cb-pair,.pseudo{transition:transform .25s cubic-bezier(.2,.8,.2,1),filter .25s}
+.hd:hover,.sec:hover{transform:translateY(-2px);filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}
+.hd:hover{background:#2A2250}
+/* หัวข้อย่อย: สว่างเฉพาะแถบแฟ้มกับกล่อง กระดาษข้างในไม่ขาวโพลน */
+.tab,.box{transition:background-color .25s,border-color .25s}
+.sec:hover .tab{background:#6A5C9C}
+.sec:hover .box{background:#43387A;border-color:#6A5C9C}
+.box .ruled:hover,.box .tb-paper:hover,.box .cb-wrap:hover,.box .out:hover,.box .pseudo:hover{transform:translateY(-1px);filter:brightness(1.08) drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.box .ruled:hover,.box .tb-paper:hover,.box .out:hover,.box .pseudo:hover{filter:brightness(1.02) drop-shadow(0 3px 6px rgba(0,0,0,.3))}   /* กระดาษสว่างอยู่แล้ว ไฮไลต์น้อยกว่า */
+.box .cb-pair:hover{transform:translateY(-1px);filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.box .cb-pair .cb-wrap:hover,.box .cb-pair .out:hover{transform:none;filter:none}
+.box .cb-pair .out,.box .cb-pair .out:hover{filter:none}
+
+/* โค้ด */
+.cb{background:#18132F;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);border:1px solid #5E5090;border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:13px;white-space:pre;overflow-x:auto;margin:0 0 10px;line-height:1.7;color:#ECE6F4}
+.cb:last-child{margin-bottom:0}
+/* ปุ่มคัดลอกโค้ด (สคริปต์ใส่ให้ทุกกล่อง .cb เอง) */
+.cb-wrap{position:relative;margin:0 0 10px}
+.cb-wrap:last-child{margin-bottom:0}
+.cb-wrap .cb{margin:0;padding-right:96px}
+.copy{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid #5E5090;border-radius:6px;background:#1C1640;color:#C4B8E0;font:700 12px/1.4 'Sarabun',sans-serif;cursor:pointer;opacity:.75;transition:opacity .2s,color .2s,border-color .2s,background-color .2s,transform .1s}
+.copy svg{width:14px;height:14px}
+.cb-wrap:hover .copy,.copy:focus-visible{opacity:1}
+.copy:hover{color:#ECE6F4;border-color:#C4B8E0}
+.copy:active{transform:scale(.95)}
+.copy.done{color:#1C1640;background:#C4B8E0;border-color:#C4B8E0;opacity:1}
+.k{color:#E2AE6B;font-weight:600}
+.lbl{color:#C4B8E0}
+
+/* ผลลัพธ์ = สลิปกระดาษที่พิมพ์ออกมา (ขอบล่างหยักเหมือนฉีก) */
+.out{position:relative;margin:10px 0 24px;background:#EFE8DB;color:#1A3340;padding:14px 16px 12px;border-radius:6px 6px 0 0;
+filter:drop-shadow(0 3px 4px rgba(6,3,18,.35));font-family:var(--mono);font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.out::before{content:"ผลลัพธ์ที่พิมพ์ออกมา";display:block;font-family:'Sarabun',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;color:#9A4F36;border-bottom:1px dashed rgba(58,48,104,.4);padding-bottom:4px;margin-bottom:6px}
+.out::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;
+background:linear-gradient(-135deg,#EFE8DB 4px,transparent 0),linear-gradient(135deg,#EFE8DB 4px,transparent 0);background-size:10px 8px}
+.out:last-child{margin-bottom:7px}
+/* โค้ด + ผลลัพธ์ติดกัน (สคริปต์รวมให้เองเมื่อ <pre class="out"> อยู่ถัดจาก <pre class="cb">) */
+.cb-pair{margin:0 0 24px;filter:drop-shadow(0 3px 4px rgba(6,3,18,.35))}
+.cb-pair:last-child{margin-bottom:7px}
+.cb-pair .cb-wrap{margin:0}
+.cb-pair .cb{border-radius:8px 8px 0 0;border-bottom:none}
+.cb-pair .out{margin:0;border-radius:0}
+/* pseudocode = กระดาษสมุด อธิบายลำดับความคิด (ไม่บังคับ ใส่ใต้โค้ด/ผลลัพธ์) */
+.pseudo{position:relative;margin:24px 0 0;background-color:#EFE8DB;color:#1A3340;border-radius:8px;padding:34px 16px 12px 38px;font-size:15.5px;line-height:30px;
+background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 29px,rgba(58,48,104,.22) 29px,rgba(58,48,104,.22) 30px);background-position:0 34px;background-repeat:repeat-y;background-size:100% calc(100% - 46px);
+box-shadow:0 2px 0 rgba(0,0,0,.12),0 4px 10px rgba(6,3,18,.35)}
+.pseudo::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:2px;background:#B56A4F}
+.pseudo::after{content:"PSEUDOCODE";position:absolute;left:-12px;top:-9px;padding:2px 14px;transform:rotate(-8deg);background:#7466A8;opacity:.95;color:#F1EDE2;font-weight:700;font-size:11px;letter-spacing:1.5px;
+clip-path:polygon(0 10%,5% 0,10% 10%,15% 0,85% 0,90% 10%,95% 0,100% 10%,100% 90%,95% 100%,90% 90%,85% 100%,15% 100%,10% 90%,5% 100%,0 90%)}
+.ps{margin:0;display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;position:relative}
+.ps .ps-t{flex:1 1 14em;min-width:0}   /* จอแคบ: คำสั่งจะตกไปบรรทัดถัดไปเอง */
+.ps b{color:#9A4F36}                     /* คำหลัก: วนซ้ำ / ถ้า / ไม่งั้น */
+.ps .c{flex:none;margin:4px 0 4px auto;line-height:20px;background:#D4C8B5;color:#1C1640}   /* คำสั่งจริงท้ายขั้น */
+.ps.in1{padding-left:28px}
+.ps.in2{padding-left:56px}
+.ps.in3{padding-left:84px}
+.ps.in1::before,.ps.in2::before,.ps.in3::before{content:"";position:absolute;left:9px;top:0;bottom:0;border-left:1.5px dotted rgba(58,48,104,.5)}
+.ps.in2::after,.ps.in3::after{content:"";position:absolute;left:37px;top:0;bottom:0;border-left:1.5px dotted rgba(58,48,104,.5)}
+.view[hidden],.lesson[hidden],.screen[hidden]{display:none}
+/* หน้าจอ: เมนู / บทเรียน (สลับด้วยแอนิเมชันเลื่อน) */
+body{overflow-x:clip}
+.screen{position:relative;z-index:2;min-height:100vh}
+/* พื้นหลังท้องฟ้า Night Gold: ติดจอ เนื้อหาเลื่อนผ่าน */
+.sky-bg{position:fixed;inset:0;z-index:0;width:100vw;height:100vh;display:block;pointer-events:none;background:#18132F}
+.screen.leaving{position:fixed;left:0;right:0;bottom:0;top:0;z-index:1;overflow:hidden;pointer-events:none}
+.screen.moving{will-change:transform,opacity}
+
+/* ===== แถบด้านบน (ติดจอตอนเลื่อน) ===== */
+#menuBar{max-width:1000px;padding:0 20px}
+.topbar-title{font-family:'Trirong',serif;font-weight:700;font-size:16px;color:#C4B8E0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.update{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border:1.5px solid #ECE6F4;border-radius:999px;color:#ECE6F4;text-decoration:none;font-size:14px;font-weight:700;transition:background-color .25s,transform .1s}
+.update svg{width:15px;height:15px}
+.update:hover{background:rgba(240,236,246,.1)}
+.update{font:inherit;font-size:14px;font-weight:700;background:transparent;cursor:pointer}
+.update:active{transform:scale(.97)}
+.update[aria-expanded="true"]{background:rgba(240,236,246,.14)}
+/* กล่องรายการอัปเดต */
+.upd-wrap{margin-left:auto;flex:none;position:relative}
+.upd-wrap .update{margin-left:0}
+.upd-pop{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 32px));background:#3A3068;border:3px solid #5E5090;border-radius:12px;padding:12px 14px;z-index:60;animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+.upd-pop h4{margin:0 0 8px;font-size:14px;font-weight:700;color:#C4B8E0}
+.upd-empty{margin:0;font-size:15px;color:#ECE6F4}
+.upd-list{list-style:none;margin:0;padding:0}
+.upd-list li+li{border-top:1px solid #5E5090}
+.upd-list a{display:block;padding:8px 0;color:#ECE6F4;text-decoration:none;font-size:15px;line-height:1.5}
+.upd-list a:hover{color:#C4B8E0}
+.upd-list small{display:block;font-size:12px;color:#C4B8E0}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ===== หน้าเมนู ===== */
+.pg.menu{max-width:1000px;margin:0 auto;padding:44px 20px 64px}
+
+/* ส่วนหัวหน้า (hero) */
+.hero{display:flex;align-items:center;gap:24px;margin-bottom:14px}
+.hero-main{flex:1;min-width:0}
+.hero-head{display:flex;align-items:center;gap:22px}
+.stamp{flex:none;width:76px;height:76px;border:3px solid #ECE6F4;border-radius:10px;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);font-family:var(--mono);font-weight:700;font-size:28px;color:#ECE6F4}
+.eyebrow{margin:0;font-family:var(--mono);font-size:14px;letter-spacing:3px;color:#C4B8E0}
+.page-title{margin:0;font-family:'Trirong',serif;font-weight:700;font-size:40px;line-height:1.5;color:#ECE6F4}
+
+/* แอนิเมชันหัวเว็บ: ตราปั๊ม → เส้นลากออก → eyebrow ขึ้น / ชื่อลง (เล่นครั้งเดียวตอนเปิดหน้า) */
+.hero-text{min-width:0}
+.mask{overflow:hidden}
+.mask-up{padding-bottom:3px}    /* ช่องว่างระหว่าง eyebrow กับเส้น */
+.mask-down{padding-top:8px}    /* ช่องว่างระหว่างเส้นกับชื่อ */
+
+.hero-line{display:block;height:2px;margin-left:-14px;background:#3A3068;transform-origin:left}
+.stamp{animation:stampIn .5s cubic-bezier(.3,.6,.3,1) both}
+.hero-line{animation:lineDraw .45s .5s cubic-bezier(.6,0,.3,1) both,lineRest .5s 1.45s both}
+.eyebrow{animation:riseUp .55s .95s cubic-bezier(.2,.8,.2,1) both}
+.page-title{animation:dropDown .6s .95s cubic-bezier(.2,.8,.2,1) both}
+@keyframes stampIn{0%{opacity:0;transform:scale(2.4) rotate(-18deg)}55%{opacity:1;transform:scale(.88) rotate(-4deg)}75%{transform:scale(1.06) rotate(-7deg)}100%{transform:scale(1) rotate(-6deg)}}
+@keyframes lineDraw{from{transform:scaleX(0);background:#C4B8E0}to{transform:scaleX(1);background:#C4B8E0}}
+@keyframes lineRest{from{background:#C4B8E0}to{background:#3A3068}}
+@keyframes riseUp{from{transform:translateY(calc(100% + 12px))}to{transform:none}}
+@keyframes dropDown{from{transform:translateY(calc(-100% - 22px))}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.stamp,.hero-line,.eyebrow,.page-title{animation:none}}
+.lead{margin:30px 0 0;font-size:17px;line-height:1.8;color:#C4B8E0}
+.hero-deco{flex:none;width:110px;display:flex;flex-direction:column;align-items:center}
+.hero-deco svg{display:block}
+/* ชื่อธีมใต้สัญลักษณ์ */
+.theme-name{margin-top:8px;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:3px;line-height:1.6;color:#C4B8E0;text-align:center;text-transform:uppercase;padding-left:3px}
+
+/* หัวกลุ่ม (เฟส) */
+.phase{display:flex;align-items:center;gap:14px;margin:38px 0 16px;font-size:17px;font-weight:700;letter-spacing:1px;color:#ECE6F4}
+.phase::after{content:"";flex:1;height:2px;background:#3A3068}
+
+/* การ์ดบทเรียน */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.card{display:block;text-decoration:none;background:#3A3068;border:3px solid #5E5090;border-radius:12px;padding:16px 18px;color:#ECE6F4;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,filter .25s}
+.card-head{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #5E5090;transition:border-color .25s}
+.card-badge{flex:none;width:38px;height:38px;border-radius:8px;background:#ECE6F4;color:#1C1640;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px}
+.card-badge svg{width:20px;height:20px}
+.card-title{margin:0;font-family:'Trirong',serif;font-weight:700;font-size:20px;line-height:1.4}
+.card-desc{margin:12px 0 0;font-size:15px;line-height:1.7;color:#C4B8E0;transition:color .25s}
+/* การ์ดพิเศษ (เช่น เตรียมเครื่อง) */
+.card,.box,.upd-pop{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 14px rgba(6,3,18,.45)}
+.card.special{background:#5E5090;border-color:#C4B8E0}
+.card.special .card-head{border-color:#C4B8E0}
+.card.special .card-badge{background:#C4B8E0}
+.card.special .card-desc{color:#ECE6F4}
+/* การ์ดโจทย์ฝึก */
+.card.practice .card-badge{background:#7466A8;color:#ECE6F4}
+
+/* ชี้/แตะการ์ด: ขยายนิดเดียว + สว่างขึ้น */
+.card:hover{transform:scale(1.01);border-color:#C4B8E0;filter:brightness(1.1)}
+.card:hover .card-head{border-color:#C4B8E0}
+.card:hover .card-desc{color:#ECE6F4}
+.card.special:hover{border-color:#ECE6F4}
+.card:active{transform:scale(1.0025);filter:brightness(1.18)}
+.card:focus-visible{outline:2px solid #ECE6F4;outline-offset:3px}
+
+@media (max-width:600px){
+ .pg.menu{padding-top:30px}
+ .hero-deco{display:none}
+ .stamp{width:60px;height:60px;font-size:22px}
+ .page-title{font-size:30px}
+ .eyebrow{font-size:12px;letter-spacing:2px}
+ .lead{margin-top:22px;font-size:16px}
+}
+/* เงาเข้มรอบตัวหนังสือบนพื้นหลัง ให้อ่านออกแม้ทับเมฆสว่างหรือดาว */
+.eyebrow,.page-title,.lead,.phase,.theme-name{text-shadow:0 0 3px #18132F,0 0 8px #18132F,0 0 14px rgba(24,19,47,.9)}
+.stamp{background:rgba(24,19,47,.85)}
+/* ดาวเคราะห์ + ประกาย: ประกายกระพริบ */
+.so-tw{transform-box:fill-box;transform-origin:center;animation:soTw 12s ease-in-out infinite}.so-tw.d2{animation-delay:5.2s}
+.so-dot{animation:soDot 10.4s ease-in-out infinite}.so-dot.d2{animation-delay:4.4s}
+@keyframes soTw{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.75) rotate(20deg);opacity:.7}}
+@keyframes soDot{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.so-tw,.so-dot{animation:none}}
+/* ===== เส้นคั่นการ์ดพิเศษกับบทเรียน (ดาวสี่แฉกเรียงเสมอกัน ลากจากซ้ายไปขวา) ===== */
+.nt-div{height:22px;margin:26px 0 24px}
+.nt-div svg{display:block;width:100%;height:22px;animation:ntDraw 1.1s .3s cubic-bezier(.6,0,.3,1) both}
+@keyframes ntDraw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.nt-div svg{animation:none}}
+#phases>.cards:first-child{margin-top:34px}
+/* ระยะห่างระหว่างชิ้นในกล่อง (แบบเดียวกับเล่ม C++) */
+.box > .ruled + .cb-wrap,.box > .ruled + .cb-pair,.box > .tb-paper + .ruled:not(.note),.box > .tb-paper + .cb-wrap,.box > .tb-paper + .cb-pair{margin-top:14px}
+.card-title{white-space:pre-line}
+
+</style>
+</head>
+<body>
+<!-- =====================================================================
+  แม่แบบหนังสือ (ธีมกลางคืน) — หน้าเมนู + บทเรียนทุกบท อยู่ในไฟล์เดียว
+
+  โครงไฟล์
+  1) หน้าเมนู   : แก้แค่ข้อมูล BOOK ใน <script> ล่างสุด
+  2) บทเรียน    : แต่ละบท = บล็อก <section class="lesson" id="..."> ใน <main id="lessonView">
+                  id ของบท ต้องตรงกับ go: ของการ์ดในเมนู  เช่น go:'lesson-1' ↔ id="lesson-1"
+                  การ์ดที่ยังไม่มีบล็อกบทเรียน กดแล้วจะอยู่หน้าเมนูเหมือนเดิม
+  3) แถบด้านบน  : สลับเองอัตโนมัติ
+                  - หน้าเมนู = ชื่อหนังสือ + ป้ายอัปเดต (กดแล้วขึ้นกล่องรายการ แก้ที่ BOOK.updates)
+                  - หน้าบทเรียน = ปุ่ม "กลับหน้าเมนู" + ปุ่มหัวข้อ 1 2 3 … (สร้างจาก <h1> ของแต่ละหัวข้อ)
+  4) ที่อยู่หน้า (URL) จำได้เอง เช่น #lesson-1/t2 = บท lesson-1 หัวข้อที่ 2
+     ปุ่มย้อนกลับของเบราว์เซอร์ใช้ได้
+
+  ในบทเรียน
+  - หัวข้อใหญ่ 1 อัน = บล็อก <article class="topic"> … </article>
+  - หัวข้อย่อย 1 อัน = บล็อก <section class="sec"> … </section>  (ดาวเคราะห์วาดเอง)
+  - ชิ้นส่วนในกล่อง <div class="box"> เลือกใช้ได้ ลบชิ้นที่ไม่ใช้ทิ้งได้เลย
+    - เนื้อหาหลัก      <div class="ruled"><p>…</p></div>   (แผงเส้นสมุด)
+    - ตาราง           <table class="tb">…</table>   (กลายเป็นกระดาษแปะเทปสองมุมให้เอง)
+    - note (ไม่บังคับ) <div class="ruled note"><span class="tape">NOTE</span><p>…</p></div>
+    - โค้ด            <pre class="cb">…</pre>   (มีปุ่ม "คัดลอก" มุมขวาบนให้เอง)   คีย์เวิร์ดครอบด้วย <span class="k">…</span>
+    - pseudocode (ไม่บังคับ) ใส่ใต้โค้ด อธิบายลำดับความคิดเป็นภาษาคน:
+        <div class="pseudo">
+          <p class="ps">ขั้นปกติ <span class="c">คำสั่งจริง</span></p>
+          <p class="ps in1"><b>ถ้า</b> … <span class="c">if (…)</span></p>   ← in1/in2/in3 = ย่อหน้าตามชั้นของลูป/if
+        </div>
+        คำหลัก (วนซ้ำ / ถ้า / ไม่งั้น) ครอบด้วย <b>  ·  คำสั่งจริงไม่ใส่ก็ได้
+    - ผลลัพธ์          <pre class="out">…</pre>   (สลิปกระดาษ ป้าย "ผลลัพธ์ที่พิมพ์ออกมา" ขึ้นเอง; วางต่อท้าย <pre class="cb"> แล้วจะติดกันเป็นก้อนเดียว)
+    - โค้ดในบรรทัด     <span class="c">…</span>
+
+  หัวเว็บหน้าเมนู (สร้างจาก BOOK อัตโนมัติ)
+  - ตรา (stamp) → eyebrow → ชื่อใหญ่ (page-title) → lead
+  - แอนิเมชันเล่นครั้งเดียวตอนเปิด: ตราปั๊ม → เส้นวิ่ง → eyebrow ขึ้น / ชื่อลง
+  - ช่องว่างเหนือเส้น = .mask-up (padding-bottom)  ช่องว่างใต้เส้น = .mask-down (padding-top)
+
+  ข้อควรระวัง
+  - ใน <pre> ห้ามย่อหน้าบรรทัดโค้ด เพราะช่องว่างจะโชว์จริง
+  - เครื่องหมาย < และ > ในโค้ด ให้เขียนเป็น &lt; และ &gt;
+  - สีใช้ตามชุดสีที่เขียนไว้บนสุดของ <style>
+====================================================================== -->
+
+<!-- ===== แถบบน (ใช้ร่วมกันทั้งเว็บ ไม่เลื่อนตามหน้า แค่จางสลับเนื้อในแถบ) ===== -->
+<header class="topbar" id="topbar" data-mode="menu">
+  <div class="bar-stack">
+    <!-- เนื้อในแถบตอนอยู่หน้าเมนู -->
+    <div class="topbar-in bar-panel" id="menuBar">
+    <span class="topbar-title" id="topbarTitle"></span>
+    <!-- ป้ายอัปเดต: กดแล้วเปิดกล่องรายการอัปเดต (แก้รายการที่ BOOK.updates) -->
+    <div class="upd-wrap">
+      <button type="button" class="update" id="updBtn" aria-expanded="false" aria-controls="updPop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></svg>อัปเดต</button>
+      <div class="upd-pop" id="updPop" role="dialog" aria-label="การอัปเดต" hidden></div>
+    </div>
+  </div>
+    <!-- เนื้อในแถบตอนอยู่ในบทเรียน -->
+    <div class="topbar-in bar-panel" id="lessonBar">
+    <a class="back" href="#menu"><span class="ar">←</span><span class="tx">กลับหน้าเมนู</span><span class="q">?</span></a>
+    <div class="divider"></div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+  </div>
+</header>
+
+<!-- พื้นหลัง Night Gold (สคริปต์วาดและขยับให้เอง) -->
+<canvas class="sky-bg" id="skyBg" aria-hidden="true"></canvas>
+
+<!-- ######## หน้าจอเมนู ######## -->
+<div class="screen" id="menuScreen">
+
+<!-- ======================= หน้าเมนู ======================= -->
+<main class="pg menu view" id="menuView">
+  <section class="hero">
+    <div class="hero-main">
+      <div class="hero-head">
+        <div class="stamp" id="stamp" aria-hidden="true"></div>
+        <div class="hero-text">
+          <div class="mask mask-up"><p class="eyebrow" id="eyebrow"></p></div>
+          <span class="hero-line" aria-hidden="true"></span>
+          <div class="mask mask-down"><h1 class="page-title" id="pageTitle"></h1></div>
+        </div>
+      </div>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="hero-deco">
+      <div id="heroDeco"></div>
+      <!-- ชื่อธีม (ไม่บังคับ): แก้ข้อความได้ ถ้าไม่ใช้ให้ลบบรรทัดนี้ -->
+      <div class="theme-name">Star<br>Orbit</div>
+    </div>
+  </section>
+  <!-- เฟส + การ์ดบทเรียน สร้างจากข้อมูล BOOK -->
+  <div id="phases"></div>
+</main>
+
+</div><!-- /menuScreen -->
+
+<!-- ######## หน้าจอบทเรียน ######## -->
+<div class="screen" id="lessonScreen" hidden>
+
+<!-- ======================= บทเรียนทุกบท ======================= -->
+<main class="pg view" id="lessonView">
+<section class="lesson" id="setup" hidden>
+<article class="topic">
+<div class="hd"><h1>Windows: ติดตั้ง WSL</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><b>WSL</b> ทำให้ใช้ Linux (Ubuntu) ใน Windows ได้ ไม่ต้องลงเครื่องใหม่ ติดตั้งครั้งเดียวใช้ได้ตลอด</p></div>
+<table class="tb">
+<tr><th>ขั้น</th><th>ทำอะไร</th><th>ตรวจว่าสำเร็จ</th></tr>
+<tr><td>1</td><td>คลิกขวา PowerShell → Run as administrator แล้วพิมพ์ <span class="c">wsl --install</span></td><td>ขึ้นว่าติดตั้งเสร็จ</td></tr>
+<tr><td>2</td><td>รีสตาร์ตเครื่อง</td><td>หน้าต่าง Ubuntu เปิดขึ้นมาเอง</td></tr>
+<tr><td>3</td><td>ตั้งชื่อผู้ใช้ (ภาษาอังกฤษตัวเล็ก) และรหัสผ่าน</td><td>เห็น prompt <span class="c">mint@...$</span></td></tr>
+<tr><td>4</td><td>ครั้งต่อไปเปิดจากเมนู Start → Ubuntu หรือพิมพ์ <span class="c">wsl</span> ใน PowerShell</td><td>เห็น prompt เดิม</td></tr>
+</table>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>ระวัง</b> ตอนพิมพ์รหัสผ่านใน Linux หน้าจอจะไม่ขึ้นอะไรเลย (ไม่มีจุด ไม่มีดาว) ไม่ได้ค้าง พิมพ์ให้ครบแล้วกด Enter ได้เลย</p></div>
+<div class="ruled"><p>ถ้าจะลองบทรันโปรแกรม (บท 4) ให้ติดตั้งตัว compile ภาษา C++ ด้วยคำสั่งนี้ในหน้าต่าง Ubuntu (ระบบจะถามรหัสผ่านที่ตั้งไว้)</p></div>
+<pre class="cb"><span class="k">sudo</span> apt update &amp;&amp; sudo apt install -y g++</pre>
+<pre class="out">mint@ubuntu:~/projects$ sudo apt update &amp;&amp; sudo apt install -y g++</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>ดูว่าพิมพ์อยู่ที่ไหน</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p>ก่อนพิมพ์คำสั่งทุกครั้ง ให้ดูข้อความหน้าเคอร์เซอร์ (เรียกว่า <b>prompt</b>) ถ้าลงท้ายด้วย <span class="c">$</span> แปลว่าอยู่ใน Linux แล้ว</p></div>
+<table class="tb">
+<tr><th>prompt ที่เห็น</th><th>แปลว่า</th></tr>
+<tr><td><span class="c">mint@ubuntu:~$</span></td><td>อยู่ใน Linux ใช้คำสั่งในเล่มนี้ได้</td></tr>
+<tr><td><span class="c">PS C:\Users\mint&gt;</span></td><td>อยู่ใน PowerShell ของ Windows คำสั่งบางตัวใช้ไม่ได้</td></tr>
+</table>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>ระวัง</b> ถ้าเห็น <span class="c">PS C:\...&gt;</span> ให้พิมพ์ <span class="c">wsl</span> ก่อน แล้วค่อยพิมพ์คำสั่ง Linux</p></div>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="syntax" hidden>
+<div class="syn-search"><label class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" placeholder="ค้นหาคำสั่ง เช่น ls, คัดลอก, ลบไฟล์" aria-label="ค้นหาคำสั่ง" autocomplete="off"></label><div class="res" hidden></div></div>
+<article class="topic">
+<div class="hd"><h1>บท 1 Terminal และ prompt</h1></div>
+<section class="sec" data-kw="คีย์ลัด เติมชื่อ หยุดโปรแกรม ค้าง คำสั่งเดิม">
+<div class="row"><div class="tab"><h2>ปุ่มลัด</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">↑</span>  ↓  Tab  Ctrl + C</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">↑</span> / <span class="c">↓</span></td><td>เรียกคำสั่งที่เคยพิมพ์</td></tr>
+<tr><td><span class="c">Tab</span></td><td>เติมชื่อไฟล์ / โฟลเดอร์</td></tr>
+<tr><td><span class="c">Ctrl + C</span></td><td>หยุดโปรแกรมที่ค้าง</td></tr>
+</table>
+<div class="ruled"><p>ใช้ได้ทุกที่ใน terminal</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="lbl"># พิมพ์ he แล้วกด Tab</span>
+<span class="k">cat</span> he         <span class="lbl"># กลายเป็น cat hello.cpp</span></pre>
+</div>
+</section>
+<section class="sec" data-kw="ล้างจอ cls">
+<div class="row"><div class="tab"><h2>clear</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">clear</span></pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td>ทั้งบรรทัด</td><td>ล้างหน้าจอ ประวัติคำสั่งยังอยู่</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">cls</span> ของ Windows</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">clear</span></pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>บท 2 เดินในโฟลเดอร์</h1></div>
+<section class="sec" data-kw="อยู่ไหน ตำแหน่ง โฟลเดอร์ปัจจุบัน">
+<div class="row"><div class="tab"><h2>pwd</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">pwd</span></pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td>ทั้งบรรทัด</td><td>แสดง path ของโฟลเดอร์ที่อยู่ตอนนี้</td></tr>
+</table>
+<div class="ruled"><p>print working directory</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">pwd</span>            <span class="lbl"># /home/mint/projects</span></pre>
+</div>
+</section>
+<section class="sec" data-kw="dir รายชื่อไฟล์ ดูไฟล์ list">
+<div class="row"><div class="tab"><h2>ls</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">ls</span> -l โฟลเดอร์</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">-l</span></td><td>แสดงแบบละเอียด (ชนิด ขนาด วันที่) ละได้</td></tr>
+<tr><td><span class="c">โฟลเดอร์</span></td><td>ดูในโฟลเดอร์อื่น ละได้ = โฟลเดอร์นี้</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">dir</span> ของ Windows</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">ls</span>
+<span class="k">ls</span> -l
+<span class="k">ls</span> lab1</pre>
+</div>
+</section>
+<section class="sec" data-kw="เข้าโฟลเดอร์ ถอยออก ย้ายโฟลเดอร์">
+<div class="row"><div class="tab"><h2>cd</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">cd</span> โฟลเดอร์</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">โฟลเดอร์</span></td><td>ชื่อโฟลเดอร์ที่จะเข้าไป หรือ path เต็ม</td></tr>
+<tr><td><span class="c">..</span></td><td>ถอยออก 1 ชั้น</td></tr>
+<tr><td>ไม่ใส่</td><td>กลับโฟลเดอร์บ้าน <span class="c">~</span></td></tr>
+</table>
+<div class="ruled"><p>change directory (Windows ก็ใช้ <span class="c">cd</span>)</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">cd</span> notes
+<span class="k">cd</span> ..
+<span class="k">cd</span> /home/mint/projects</pre>
+</div>
+</section>
+<section class="sec" data-kw="ที่อยู่ไฟล์ บ้าน ไดรฟ์ c">
+<div class="row"><div class="tab"><h2>path</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">/ชั้น1/ชั้น2/ไฟล์</span></pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">/</span></td><td>คั่นชั้น และ <span class="c">/</span> ตัวแรกคือโฟลเดอร์บนสุด</td></tr>
+<tr><td><span class="c">~</span></td><td>โฟลเดอร์บ้าน</td></tr>
+<tr><td><span class="c">/mnt/c/...</span></td><td>ไดรฟ์ C ของ Windows (จาก WSL)</td></tr>
+</table>
+<div class="ruled"><p>Windows ใช้ <span class="c">\</span> แต่ Linux ใช้ <span class="c">/</span></p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">cat</span> ~/projects/hello.cpp
+<span class="k">ls</span> /mnt/c/Users</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>บท 3 จัดการไฟล์</h1></div>
+<section class="sec" data-kw="สร้างโฟลเดอร์ new folder">
+<div class="row"><div class="tab"><h2>mkdir</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">mkdir</span> ชื่อโฟลเดอร์</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ชื่อโฟลเดอร์</span></td><td>ภาษาอังกฤษ ไม่มีช่องว่าง</td></tr>
+</table>
+<div class="ruled"><p>make directory (Windows ก็ใช้ <span class="c">mkdir</span>)</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">mkdir</span> lab1</pre>
+</div>
+</section>
+<section class="sec" data-kw="ดูเนื้อหาไฟล์ อ่านไฟล์ type แสดงไฟล์">
+<div class="row"><div class="tab"><h2>cat</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">cat</span> ชื่อไฟล์</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ชื่อไฟล์</span></td><td>ไฟล์ที่จะแสดงเนื้อหาบนจอ</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">type</span> ของ Windows</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">cat</span> hello.cpp</pre>
+</div>
+</section>
+<section class="sec" data-kw="คัดลอก copy สำเนา">
+<div class="row"><div class="tab"><h2>cp</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">cp</span> ต้นทาง ปลายทาง</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ต้นทาง</span></td><td>ไฟล์ที่จะคัดลอก</td></tr>
+<tr><td><span class="c">ปลายทาง</span></td><td>ชื่อไฟล์ใหม่ หรือโฟลเดอร์ที่จะคัดลอกเข้าไป</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">copy</span> ของ Windows</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">cp</span> hello.cpp lab1/
+<span class="k">cp</span> hello.cpp backup.cpp</pre>
+</div>
+</section>
+<section class="sec" data-kw="ย้าย เปลี่ยนชื่อ rename move ren">
+<div class="row"><div class="tab"><h2>mv</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">mv</span> ต้นทาง ปลายทาง</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ต้นทาง</span></td><td>ไฟล์ที่จะย้าย</td></tr>
+<tr><td><span class="c">ปลายทาง</span></td><td>ชื่อใหม่ (= เปลี่ยนชื่อ) หรือโฟลเดอร์ (= ย้าย)</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">move</span> และ <span class="c">ren</span> ของ Windows</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">mv</span> old.cpp new.cpp
+<span class="k">mv</span> main.cpp notes/</pre>
+</div>
+</section>
+<section class="sec" data-kw="ลบไฟล์ delete del">
+<div class="row"><div class="tab"><h2>rm</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">rm</span> ชื่อไฟล์</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ชื่อไฟล์</span></td><td>ไฟล์ที่จะลบ</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">del</span> ของ Windows แต่ไม่มีถังขยะ กู้คืนไม่ได้</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">rm</span> backup.cpp</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>บท 4 รันโปรแกรมและสคริปต์</h1></div>
+<section class="sec" data-kw="รันโปรแกรม run exe compile">
+<div class="row"><div class="tab"><h2>./</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">./ชื่อโปรแกรม</span></pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">./</span></td><td>ไฟล์ในโฟลเดอร์นี้ (ลืมใส่ = command not found)</td></tr>
+</table>
+<div class="ruled"><p>รันโปรแกรมที่ compile แล้ว</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">g++</span> hello.cpp -o hello
+<span class="k">./hello</span>        <span class="lbl"># Hello, Linux!</span></pre>
+</div>
+</section>
+<section class="sec" data-kw="สคริปต์ script รันไฟล์">
+<div class="row"><div class="tab"><h2>sh</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">sh</span> ชื่อสคริปต์.sh</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ชื่อสคริปต์.sh</span></td><td>ไฟล์ที่รวมคำสั่งหลายบรรทัด</td></tr>
+</table>
+<div class="ruled"><p>รันคำสั่งในไฟล์ทีละบรรทัด</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">sh</span> check.sh</pre>
+</div>
+</section>
+<section class="sec" data-kw="แสดงข้อความ print">
+<div class="row"><div class="tab"><h2>echo</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">echo</span> ข้อความ</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="c">ข้อความ</span></td><td>ข้อความที่จะแสดงออกจอ</td></tr>
+</table>
+<div class="ruled"><p>เหมือน <span class="c">print</span> ของ Python</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">echo</span> พร้อมใช้งาน</pre>
+</div>
+</section>
+<section class="sec" data-kw="ออก ปิด">
+<div class="row"><div class="tab"><h2>exit</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">exit</span></pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td>ทั้งบรรทัด</td><td>ออกจาก Linux</td></tr>
+</table>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">exit</span></pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>เสริม Linux ใน Windows</h1></div>
+<section class="sec" data-kw="ติดตั้ง linux windows ubuntu ค้าง">
+<div class="row"><div class="tab"><h2>wsl</h2></div><div class="deco"></div></div>
+<div class="box">
+<pre class="cb"><span class="k">wsl</span> ตัวเลือก</pre>
+<table class="tb">
+<tr><th>ส่วน</th><th>ความหมาย</th></tr>
+<tr><td>ไม่ใส่</td><td>เข้า Linux</td></tr>
+<tr><td><span class="c">--status</span></td><td>ดูเวอร์ชัน</td></tr>
+<tr><td><span class="c">-l -v</span></td><td>ดูรายชื่อ distro</td></tr>
+<tr><td><span class="c">--shutdown</span></td><td>ปิดทั้งหมด (ใช้ตอนค้าง)</td></tr>
+<tr><td><span class="c">--install</span> / <span class="c">--update</span></td><td>ติดตั้ง / อัปเดต</td></tr>
+</table>
+<div class="ruled"><p>พิมพ์ใน PowerShell ไม่ใช่ใน Linux</p></div>
+<pre class="cb"><span class="lbl"># ตัวอย่าง</span>
+<span class="k">wsl</span> --status
+<span class="k">wsl</span> -l -v
+<span class="k">wsl</span></pre>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="lesson-1" hidden>
+<article class="topic">
+<div class="hd"><h1>terminal</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><b>terminal</b> คือหน้าจอที่สั่งงานคอมพิวเตอร์ด้วยการพิมพ์ แทนการคลิก พิมพ์คำสั่ง 1 บรรทัดแล้วกด Enter คอมจะทำแล้วแสดงผลใต้บรรทัดนั้น</p></div>
+<div class="ruled"><p>งานเขียนโปรแกรมจำนวนมากทำบน Linux เช่น compile โค้ด รันเซิร์ฟเวอร์ หรือใช้เครื่องมือจับบั๊ก การใช้ terminal เป็นจึงช่วยได้แทบทุกงาน</p></div>
+<pre class="cb"><span class="k">pwd</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ pwd
+/home/mint/projects</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>prompt</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p>prompt บอก 3 อย่าง คือ ใครกำลังพิมพ์ อยู่เครื่องไหน และอยู่โฟลเดอร์ไหน</p></div>
+<table class="tb">
+<tr><th>ส่วน</th><th>ตัวอย่าง</th><th>ความหมาย</th></tr>
+<tr><td>ผู้ใช้</td><td><span class="c">mint</span></td><td>ชื่อผู้ใช้ที่ตั้งไว้</td></tr>
+<tr><td>เครื่อง</td><td><span class="c">ubuntu</span></td><td>ชื่อเครื่อง</td></tr>
+<tr><td>โฟลเดอร์</td><td><span class="c">~/projects</span></td><td>โฟลเดอร์ที่อยู่ตอนนี้ (<span class="c">~</span> = โฟลเดอร์บ้านของเรา)</td></tr>
+<tr><td><span class="c">$</span></td><td><span class="c">$</span></td><td>พร้อมรับคำสั่ง</td></tr>
+</table>
+<div class="ruled note"><span class="tape">NOTE</span><p>ในเล่มนี้ส่วนที่ต้องพิมพ์คือข้อความหลัง <span class="c">$</span> เท่านั้น ไม่ต้องพิมพ์ prompt</p></div>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>ปุ่มช่วยชีวิต</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<table class="tb">
+<tr><th>ปุ่ม / คำสั่ง</th><th>ทำอะไร</th></tr>
+<tr><td><span class="c">↑</span> / <span class="c">↓</span></td><td>เรียกคำสั่งที่เคยพิมพ์กลับมา ไม่ต้องพิมพ์ใหม่</td></tr>
+<tr><td><span class="c">Tab</span></td><td>เติมชื่อไฟล์หรือโฟลเดอร์ให้ พิมพ์ไม่กี่ตัวแล้วกด Tab</td></tr>
+<tr><td><span class="c">Ctrl + C</span></td><td>หยุดโปรแกรมที่ค้างหรือวนไม่จบ</td></tr>
+<tr><td><span class="c">clear</span></td><td>ล้างหน้าจอ</td></tr>
+</table>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>ระวัง</b> ใน terminal <span class="c">Ctrl + C</span> คือหยุดโปรแกรม ไม่ใช่คัดลอก ถ้าจะคัดลอกให้ใช้ <span class="c">Ctrl + Shift + C</span></p></div>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="lesson-2" hidden>
+<article class="topic">
+<div class="hd"><h1>pwd</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">pwd</span> (print working directory) บอกว่าตอนนี้อยู่โฟลเดอร์ไหน</p></div>
+<pre class="cb"><span class="k">pwd</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ pwd
+/home/mint/projects</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>ls</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">ls</span> (list) แสดงรายชื่อไฟล์และโฟลเดอร์ในโฟลเดอร์ปัจจุบัน ใส่ <span class="c">-l</span> เพื่อดูแบบละเอียด</p></div>
+<pre class="cb"><span class="k">ls</span>
+<span class="k">ls</span> -l</pre>
+<pre class="out">mint@ubuntu:~/projects$ ls
+README.md
+hello.cpp
+notes
+mint@ubuntu:~/projects$ ls -l
+total 8
+-rw-rw-r-- 1 mint mint    0 Dec 19 01:36 README.md
+-rw-rw-r-- 1 mint mint   72 Dec 19 01:36 hello.cpp
+drwxrwxr-x 2 mint mint 4096 Dec 19 01:36 notes</pre>
+<table class="tb">
+<tr><th>ใน <span class="c">ls -l</span></th><th>ความหมาย</th></tr>
+<tr><td>ตัวแรก <span class="c">d</span></td><td>เป็นโฟลเดอร์ (ถ้าเป็น <span class="c">-</span> คือไฟล์)</td></tr>
+<tr><td>ตัวเลขก่อนวันที่</td><td>ขนาดไฟล์ (ไบต์)</td></tr>
+<tr><td>ท้ายสุด</td><td>ชื่อไฟล์</td></tr>
+</table>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>cd</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">cd</span> (change directory) ย้ายไปโฟลเดอร์อื่น <span class="c">cd ..</span> ถอยออกไป 1 ชั้น</p></div>
+<pre class="cb"><span class="k">cd</span> notes
+<span class="k">pwd</span>
+<span class="k">cd</span> ..
+<span class="k">pwd</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ cd notes
+mint@ubuntu:~/projects$ pwd
+/home/mint/projects/notes
+mint@ubuntu:~/projects$ cd ..
+mint@ubuntu:~/projects$ pwd
+/home/mint/projects</pre>
+<div class="ruled note"><span class="tape">NOTE</span><p><span class="c">cd</span> ที่ทำสำเร็จจะไม่แสดงอะไร แต่โฟลเดอร์ใน prompt จะเปลี่ยนตาม พิมพ์ <span class="c">cd</span> เฉยๆ จะกลับโฟลเดอร์บ้าน (<span class="c">~</span>)</p></div>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>path</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><b>path</b> คือที่อยู่ของไฟล์ Linux ใช้ <span class="c">/</span> คั่นชั้น (Windows ใช้ <span class="c">\</span>) และเริ่มจาก <span class="c">/</span> ซึ่งเป็นโฟลเดอร์บนสุด</p></div>
+<table class="tb">
+<tr><th>path</th><th>หมายถึง</th></tr>
+<tr><td><span class="c">/</span></td><td>โฟลเดอร์บนสุดของเครื่อง</td></tr>
+<tr><td><span class="c">~</span></td><td>โฟลเดอร์บ้าน เช่น <span class="c">/home/mint</span></td></tr>
+<tr><td><span class="c">..</span></td><td>โฟลเดอร์ชั้นบน</td></tr>
+<tr><td><span class="c">/mnt/c/...</span></td><td>ไดรฟ์ C ของ Windows (จาก WSL)</td></tr>
+</table>
+<div class="ruled"><p>กลับกัน ถ้าอยากเปิดไฟล์ใน Linux จาก File Explorer ของ Windows ให้พิมพ์ <span class="c">\\wsl.localhost\Ubuntu</span> ในช่องที่อยู่</p></div>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="lesson-3" hidden>
+<article class="topic">
+<div class="hd"><h1>mkdir</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">mkdir</span> (make directory) สร้างโฟลเดอร์ใหม่</p></div>
+<pre class="cb"><span class="k">mkdir</span> lab1
+<span class="k">ls</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ mkdir lab1
+mint@ubuntu:~/projects$ ls
+README.md
+hello.cpp
+lab1
+notes</pre>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>ระวัง</b> ชื่อไฟล์และโฟลเดอร์ใช้ภาษาอังกฤษ ไม่มีช่องว่าง เช่น <span class="c">lab1</span> หรือ <span class="c">lab_1</span> ถ้ามีช่องว่างต้องใส่เครื่องหมายคำพูดทุกครั้งที่พิมพ์</p></div>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>cat</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">cat</span> แสดงเนื้อหาไฟล์ออกมาบนจอ ใช้ดูไฟล์สั้นๆ โดยไม่ต้องเปิดโปรแกรม</p></div>
+<pre class="cb"><span class="k">cat</span> hello.cpp</pre>
+<pre class="out">mint@ubuntu:~/projects$ cat hello.cpp
+#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; "Hello, Linux!\n";
+}</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>cp และ mv</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">cp a b</span> (copy) คัดลอก a ไปเป็น b ส่วน <span class="c">mv a b</span> (move) ย้าย a ไปเป็น b ถ้าอยู่โฟลเดอร์เดิมก็คือ <b>เปลี่ยนชื่อ</b></p></div>
+<pre class="cb"><span class="k">cp</span> hello.cpp lab1/
+<span class="k">ls</span> lab1
+<span class="k">mv</span> lab1/hello.cpp lab1/main.cpp
+<span class="k">ls</span> lab1</pre>
+<pre class="out">mint@ubuntu:~/projects$ cp hello.cpp lab1/
+mint@ubuntu:~/projects$ ls lab1
+hello.cpp
+mint@ubuntu:~/projects$ mv lab1/hello.cpp lab1/main.cpp
+mint@ubuntu:~/projects$ ls lab1
+main.cpp</pre>
+<table class="tb">
+<tr><th>คำสั่ง</th><th>ผล</th></tr>
+<tr><td><span class="c">cp hello.cpp lab1/</span></td><td>คัดลอกเข้าโฟลเดอร์ lab1 ชื่อเดิม</td></tr>
+<tr><td><span class="c">cp hello.cpp copy.cpp</span></td><td>คัดลอกเป็นไฟล์ใหม่ชื่อ copy.cpp</td></tr>
+<tr><td><span class="c">mv old.cpp new.cpp</span></td><td>เปลี่ยนชื่อ</td></tr>
+<tr><td><span class="c">mv main.cpp notes/</span></td><td>ย้ายเข้าโฟลเดอร์ notes</td></tr>
+</table>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>rm</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">rm</span> (remove) ลบไฟล์</p></div>
+<pre class="cb"><span class="k">rm</span> lab1/main.cpp
+<span class="k">ls</span> lab1</pre>
+<pre class="out">mint@ubuntu:~/projects$ rm lab1/main.cpp
+mint@ubuntu:~/projects$ ls lab1</pre>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>ระวัง</b> <span class="c">rm</span> ลบทันที <b>ไม่มีถังขยะ กู้คืนไม่ได้</b> และไม่ถามยืนยัน ตรวจชื่อไฟล์ให้ดีก่อนกด Enter</p></div>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="lesson-4" hidden>
+<article class="topic">
+<div class="hd"><h1>รันโปรแกรม ./</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p>หลัง compile จะได้ไฟล์โปรแกรม (Linux ไม่มี <span class="c">.exe</span>) รันด้วย <span class="c">./ชื่อโปรแกรม</span> โดย <span class="c">./</span> แปลว่า "ไฟล์ในโฟลเดอร์นี้"</p></div>
+<pre class="cb"><span class="k">g++</span> hello.cpp -o hello
+<span class="k">./hello</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ g++ hello.cpp -o hello
+mint@ubuntu:~/projects$ ./hello
+Hello, Linux!</pre>
+<div class="ruled"><p>ถ้าลืม <span class="c">./</span> Linux จะไปหาโปรแกรมในเครื่องแทน แล้วหาไม่เจอ</p></div>
+<pre class="cb"><span class="k">hello</span></pre>
+<pre class="out">mint@ubuntu:~/projects$ hello
+bash: hello: command not found</pre>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>รันสคริปต์ sh</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><b>สคริปต์</b> คือไฟล์ที่รวมคำสั่งหลายบรรทัดไว้ รันทีเดียวทำทุกบรรทัดตามลำดับ รันด้วย <span class="c">sh</span></p></div>
+<pre class="cb"><span class="k">cat</span> check.sh
+<span class="k">sh</span> check.sh</pre>
+<pre class="out">mint@ubuntu:~/projects$ cat check.sh
+g++ --version
+echo พร้อมใช้งาน
+mint@ubuntu:~/projects$ sh check.sh
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Copyright (C) 2023 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+พร้อมใช้งาน</pre>
+<div class="ruled note"><span class="tape">NOTE</span><p><span class="c">echo ข้อความ</span> คือแสดงข้อความนั้นออกจอ นิยมใส่ในสคริปต์เพื่อบอกว่าทำถึงไหนแล้ว</p></div>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>อ่าน error</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p>ถ้าคำสั่งทำไม่ได้ จะมีข้อความบอกเหตุผลเสมอ อ่านแล้วแก้ตามได้เลย</p></div>
+<pre class="cb"><span class="k">cat</span> nofile.txt
+<span class="k">cd</span> nofolder</pre>
+<pre class="out">mint@ubuntu:~/projects$ cat nofile.txt
+cat: nofile.txt: No such file or directory
+mint@ubuntu:~/projects$ cd nofolder
+bash: cd: nofolder: No such file or directory</pre>
+<table class="tb">
+<tr><th>ข้อความ</th><th>แปลว่า</th></tr>
+<tr><td><span class="c">No such file or directory</span></td><td>ไม่มีไฟล์หรือโฟลเดอร์ชื่อนี้ ตรวจชื่อ หรือดูว่าอยู่ถูกโฟลเดอร์ไหม (<span class="c">pwd</span>, <span class="c">ls</span>)</td></tr>
+<tr><td><span class="c">command not found</span></td><td>ไม่มีคำสั่งนี้ พิมพ์ผิด ลืม <span class="c">./</span> หรือกำลังอยู่ใน PowerShell</td></tr>
+</table>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>exit</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><span class="c">exit</span> ออกจาก Linux กลับไปที่ PowerShell</p></div>
+</div>
+</section>
+</article>
+</section>
+
+<section class="lesson" id="extra-1" hidden>
+<article class="topic">
+<div class="hd"><h1>WSL</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p><b>WSL</b> (Windows Subsystem for Linux) ทำให้รันโปรแกรม Linux ใน Windows ได้ ไม่ต้องติดตั้ง Linux แยกเครื่องหรือแบ่งดิสก์ โปรแกรมอย่าง Docker Desktop ก็ใช้ WSL 2 อยู่เบื้องหลัง</p></div>
+<table class="tb">
+<tr><th></th><th>WSL 1</th><th>WSL 2 (ค่าเริ่มต้น)</th></tr>
+<tr><td>ทำงานยังไง</td><td>แปลคำสั่ง Linux เป็นคำสั่ง Windows</td><td>รัน Linux จริงใน VM ขนาดเล็ก</td></tr>
+<tr><td>โปรแกรม Linux</td><td>บางโปรแกรมใช้ไม่ได้</td><td>ใช้ได้เกือบทั้งหมด</td></tr>
+<tr><td>Docker Desktop</td><td>ใช้ไม่ได้</td><td>ใช้ได้</td></tr>
+</table>
+<div class="ruled note"><span class="tape">NOTE</span><p><b>distro</b> คือ Linux แต่ละรุ่น เช่น Ubuntu ติดตั้งใน WSL ได้หลายตัวพร้อมกัน</p></div>
+</div>
+</section>
+</article>
+<article class="topic">
+<div class="hd"><h1>คำสั่ง WSL</h1></div>
+<section class="sec">
+<div class="row"><div class="tab"><h2>หลักการ</h2></div><div class="deco"></div></div>
+<div class="box">
+<div class="ruled"><p>คำสั่งกลุ่มนี้พิมพ์ใน <b>PowerShell</b> (ไม่ใช่ใน Linux)</p></div>
+<table class="tb">
+<tr><th>คำสั่ง</th><th>ทำอะไร</th></tr>
+<tr><td><span class="c">wsl --install</span></td><td>ติดตั้ง WSL + Ubuntu (เปิด PowerShell แบบ admin)</td></tr>
+<tr><td><span class="c">wsl --status</span></td><td>ดูว่าใช้เวอร์ชัน 2 หรือไม่</td></tr>
+<tr><td><span class="c">wsl -l -v</span></td><td>ดูรายชื่อ distro และสถานะ</td></tr>
+<tr><td><span class="c">wsl</span></td><td>เข้าไปใช้ Linux</td></tr>
+<tr><td><span class="c">wsl --update</span></td><td>อัปเดต WSL</td></tr>
+<tr><td><span class="c">wsl --shutdown</span></td><td>ปิด WSL ทั้งหมด (ใช้ตอนค้าง)</td></tr>
+</table>
+<pre class="cb"><span class="k">wsl</span> -l -v</pre>
+<pre class="out">PS C:\Users\mint&gt; wsl -l -v
+  NAME      STATE      VERSION
+* Ubuntu    Running    2</pre>
+</div>
+</section>
+</article>
+</section>
+</main>
+
+</div><!-- /lessonScreen -->
+
+<script>
+/* =====================================================================
+   ข้อมูลหนังสือ (หน้าเมนู) — แก้ตรงนี้ที่เดียว
+   ---------------------------------------------------------------------
+   go:    id ของบล็อกบทเรียน (<section class="lesson" id="...">)
+   type:  ''         = บทเรียนปกติ (ป้ายตัวเลข สี Sand)
+          'special'  = การ์ดพิเศษ เด่นกว่า (พื้น River) — badge ใส่ 'tool'
+          'practice' = โจทย์ฝึก (ป้ายสี Moss) — badge ใส่ 'pencil'
+   badge: ตัวเลขบท หรือชื่อไอคอน 'tool' / 'pencil'
+===================================================================== */
+const BOOK = {
+ "title": "Linux เบื้องต้น",
+ "eyebrow": "LINUX BASICS · FOR BEGINNERS",
+ "stamp": ">_",
+ "lead": "คำสั่ง Linux เบื้องต้นสำหรับคนเพิ่งเริ่ม ใช้บน Windows ผ่าน WSL ตั้งแต่อ่าน prompt เดินในโฟลเดอร์ จัดการไฟล์ จนรันโปรแกรม ทุกตัวอย่างรันจริง",
+ "updates": [
+  {
+   "text": "เปิดเล่ม: 4 บท + เรื่องเสริม WSL + สรุป syntax พร้อมช่องค้นหา",
+   "date": "19 ธ.ค. 2569"
+  }
+ ],
+ "phases": [
+  {
+   "name": "",
+   "lessons": [
+    {
+     "badge": "tool",
+     "title": "เตรียมเครื่องก่อนเริ่ม",
+     "desc": "ติดตั้ง Linux บน Windows ด้วย WSL แล้วดูให้แน่ใจว่าพิมพ์อยู่ใน Linux",
+     "go": "setup",
+     "type": "special",
+     "pin": true
+    },
+    {
+     "badge": "pencil",
+     "title": "สรุป syntax",
+     "desc": "รวมรูปแบบคำสั่งที่สอนในแต่ละบท แต่ละส่วนใส่อะไรได้บ้าง พร้อมตัวอย่างและช่องค้นหา",
+     "go": "syntax",
+     "type": "special",
+     "pin": true
+    },
+    {
+     "badge": "1",
+     "title": "Terminal และ prompt",
+     "desc": "หน้าจอพิมพ์คำสั่ง อ่าน prompt ให้เป็น และปุ่มลัดที่ช่วยชีวิต",
+     "go": "lesson-1"
+    },
+    {
+     "badge": "2",
+     "title": "เดินในโฟลเดอร์",
+     "desc": "ดูว่าอยู่ตรงไหน มีไฟล์อะไร และย้ายไปโฟลเดอร์อื่น",
+     "go": "lesson-2"
+    },
+    {
+     "badge": "3",
+     "title": "จัดการไฟล์",
+     "desc": "สร้างโฟลเดอร์ ดูเนื้อหาไฟล์ คัดลอก ย้าย และลบ",
+     "go": "lesson-3"
+    },
+    {
+     "badge": "4",
+     "title": "รันโปรแกรมและสคริปต์",
+     "desc": "compile แล้วรันโปรแกรม รันสคริปต์ และอ่านข้อความ error",
+     "go": "lesson-4"
+    },
+    {
+     "badge": "clock",
+     "title": "Linux ใน Windows\n(อ่านเมื่อมีเวลา)",
+     "desc": "WSL คืออะไร ต่างจาก WSL 1 ยังไง และคำสั่ง WSL ที่ควรรู้",
+     "go": "extra-1",
+     "type": "special"
+    }
+   ]
+  }
+ ]
+};
+
+/* ===== สร้างหน้าเมนูจากข้อมูล (ไม่ต้องแก้) ===== */
+(function(){
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON={
+  tool:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'
+};
+document.title=BOOK.title;
+document.getElementById('topbarTitle').textContent=BOOK.title;
+document.getElementById('pageTitle').textContent=BOOK.title;
+document.getElementById('eyebrow').textContent=BOOK.eyebrow;
+document.getElementById('stamp').textContent=BOOK.stamp;
+document.getElementById('lead').textContent=BOOK.lead;
+ICON.clock='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const cardH=l=>`<a class="card ${l.type?esc(l.type):''}" href="#${esc(l.go)}">
+    <div class="card-head"><span class="card-badge">${ICON[l.badge]||esc(l.badge)}</span><h3 class="card-title">${esc(l.title)}</h3></div>
+    <p class="card-desc">${esc(l.desc)}</p></a>`;
+const DIV=`<div class="nt-div" aria-hidden="true"><svg><defs><pattern id="ntP" width="56" height="22" patternUnits="userSpaceOnUse"><path d="M0 11H56" stroke="#7466A8" stroke-width="1.5" stroke-dasharray="3 5"/><path d="M28 3Q29 10 36 11Q29 12 28 19Q27 12 20 11Q27 10 28 3Z" fill="#E2AE6B"/><circle cx="6" cy="11" r="1.6" fill="#F6D3A0"/></pattern></defs><rect width="100%" height="22" fill="url(#ntP)"/></svg></div>`;
+document.getElementById('phases').innerHTML=BOOK.phases.map(ph=>{const pin=ph.lessons.filter(l=>l.pin),rest=ph.lessons.filter(l=>!l.pin);
+  return (ph.name?`<h2 class="phase">${esc(ph.name)}</h2>`:'')+(pin.length?`<div class="cards">${pin.map(cardH).join('')}</div>`+DIV:'')+`<div class="cards">${rest.map(cardH).join('')}</div>`}).join('');
+/* เส้นคั่นลากจากซ้ายไปขวาทุกครั้งที่กลับมาหน้าเมนู */
+addEventListener('hashchange',()=>{if(!/^#[\w-]/.test(location.hash)||location.hash==='#menu')document.querySelectorAll('.nt-div svg').forEach(s=>{s.style.animation='none';void s.offsetWidth;s.style.animation=''})});
+})();
+
+/* ===== กล่องอัปเดต (ไม่ต้องแก้) ===== */
+(function(){
+const btn=document.getElementById('updBtn'),pop=document.getElementById('updPop');if(!btn)return;
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const U=BOOK.updates||[];
+pop.innerHTML='<h4>การอัปเดต</h4>'+(U.length
+  ?'<ul class="upd-list">'+U.map(u=>`<li><a href="${u.go?'#'+esc(u.go):'#menu'}">${esc(u.text)}${u.date?`<small>${esc(u.date)}</small>`:''}</a></li>`).join('')+'</ul>'
+  :'<p class="upd-empty">ยังไม่มีการอัปเดตใด ๆ</p>');
+function set(open){pop.hidden=!open;btn.setAttribute('aria-expanded',open)}
+btn.addEventListener('click',e=>{e.stopPropagation();set(pop.hidden)});
+pop.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('.upd-wrap'))set(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});
+})();
+
+/* ===== ตาราง: ห่อด้วยกระดาษ + เทปสองมุม (ไม่ต้องแก้) ===== */
+document.querySelectorAll('table.tb').forEach(t=>{if(t.parentNode.classList.contains('tb-paper'))return;
+ const w=document.createElement('div');w.className='tb-paper';t.parentNode.insertBefore(w,t);
+ w.innerHTML='<span class="tp l" aria-hidden="true"></span><span class="tp r" aria-hidden="true"></span>';w.appendChild(t)});
+
+/* ===== ปุ่มคัดลอกโค้ด (ไม่ต้องแก้) ===== */
+(function(){
+const ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+function fallback(t){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:-1000px;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+document.querySelectorAll('pre.cb').forEach(pre=>{if(pre.parentNode.classList.contains('cb-wrap'))return;
+ const w=document.createElement('div');w.className='cb-wrap';pre.parentNode.insertBefore(w,pre);w.appendChild(pre);
+ const nx=w.nextElementSibling;if(nx&&nx.matches('pre.out')){const pr=document.createElement('div');pr.className='cb-pair';w.parentNode.insertBefore(pr,w);pr.appendChild(w);pr.appendChild(nx)}
+ const b=document.createElement('button');b.type='button';b.className='copy';b.innerHTML=ICO+'คัดลอก';b.setAttribute('aria-label','คัดลอกโค้ด');w.appendChild(b);
+ let tm;b.addEventListener('click',async()=>{const t=pre.innerText.replace(/\n$/,'');let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(e){ok=fallback(t)}
+  clearTimeout(tm);b.classList.toggle('done',ok);b.innerHTML=ok?OK+'คัดลอกแล้ว':ICO+'คัดลอกไม่ได้';
+  tm=setTimeout(()=>{b.classList.remove('done');b.innerHTML=ICO+'คัดลอก'},1600)});
+});
+})();
+
+/* ===== pseudocode: แยกข้อความกับคำสั่งท้ายขั้น (ไม่ต้องแก้) ===== */
+document.querySelectorAll('.ps').forEach(p=>{if(p.querySelector(':scope > .ps-t'))return;
+ const last=p.lastElementChild,cmd=last&&last.classList.contains('c')?last:null;
+ const t=document.createElement('span');t.className='ps-t';
+ [...p.childNodes].forEach(n=>{if(n!==cmd)t.appendChild(n)});
+ p.insertBefore(t,cmd);});
+
+/* ===== พื้นหลัง Night Gold: ท้องฟ้ากลางคืน (ส่วนที่ไม่ขยับวาดเป็นภาพครั้งเดียว ส่วนที่ขยับใช้ภาพย่อยเลื่อนตำแหน่ง) เมฆขอบทอง ดาว ลายเมฆจีน พระจันทร์ (วาดด้วย canvas ติดจอ) =====
+   เปลี่ยนสี: แก้ค่าใน NIGHT ด้านล่าง (G = ทอง, BG = พื้น, L = สีเมฆแต่ละชั้น)
+   ความลื่น: แคชภาพไว้ แต่ละเฟรมแค่วางภาพ, หยุดเมื่อสลับแท็บ, ถ้าเครื่องตั้งลดการเคลื่อนไหวจะวาดภาพนิ่งภาพเดียว */
+(function(){
+function makeSky(cv,T){
+const TWS=.25;/* ความเร็วกระพริบ (1 = เดิม, .25 = ช้าลง 75%) */
+const ctx0=cv.getContext('2d');let cx=ctx0,W,H,S,bg,DPR=1;
+let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const G=T.G,G2=T.G2,BG=T.BG,NAVY=T.NAVY,ga=a=>`rgba(${T.gr},${a})`;
+const L=T.L;
+let motifs=[],bands=[],stars=[],dust=[],tendrils=[],grapes=[],floaters=[];
+function build(){sd=9;bands=[];stars=[];dust=[];tendrils=[];grapes=[];
+ for(const dir of[1,-1])for(let l=0;l<4;l++){const pts=[];let x=-.04;const ph=R()*6;while(x<1.06){const r=.028+R()*.034;const e=Math.abs(x-.5)*2;let d=(3-l)*.036+e*e*e*.15+.018*Math.sin(x*7+ph)+(R()-.5)*.025;if(l===3&&e<.5)d=-.08+e*.1;if(l===2&&e<.22)d*=.45;pts.push({x,d,r});x+=r*(1.05+R()*.4)}bands.push({dir,l,pts,ph:R()*6.28})}
+ floaters=[{x:.09,y:.45,w:.1,l:1},{x:.14,y:.52,w:.07,l:0},{x:.9,y:.5,w:.11,l:1},{x:.94,y:.57,w:.07,l:0},{x:.058,y:.505,w:.058,l:4}].map(f=>{const c=[];for(let i=0;i<5;i++){const t=i/4,h=Math.sin(t*3.14);c.push({x:f.x+(t-.5)*f.w,y:f.y-h*f.w*.5+(R()-.5)*.01,r:f.w*(.42+h*.35+R()*.12)})}return{c,l:f.l,ph:R()*6.28,base:f.y+f.w*.25}});
+ for(let i=0;i<70;i++){let x=R(),y=R();if(x>.27&&x<.73&&y>.27&&y<.75&&R()<.8)x=R()<.5?R()*.25:.75+R()*.25;const k=R();stars.push({x,y,type:k<.0?'tw':k<.42?'five':'dot',s:k<.42?.005+R()*.005:.0016+R()*.002,ph:R()*6.28,sp:.001+R()*.002})}
+ [[.22,.24],[.8,.3],[.26,.66],[.705,.64],[.14,.6],[.86,.4],[.6,.22],[.42,.78]].forEach(([x,y])=>stars.push({x,y,type:'tw',s:.014+R()*.014,ph:R()*6.28,sp:.001+R()*.002}));
+ for(let i=0;i<45;i++)dust.push({x:.2+R()*.6,y:.2+R()*.6,s:.0009+R()*.0013,ph:R()*6.28,sp:.0008+R()*.0016});
+ motifs=[[.21,.62,1,-1,0],[.07,.69,.7,-1,1],[.24,.45,.6,-1,1],[.755,.72,1,1,1],[.93,.71,.7,1,0],[.77,.36,.75,1,0],[.86,.29,.6,1,1]].map(([x,y,k,side,v])=>({x,y,k,side,v,ph:R()*6.28}));}
+let moon;
+function size(){const d=Math.min(devicePixelRatio||1,1.5);DPR=d;W=innerWidth;H=innerHeight;S=Math.max(W,H*.9);cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+ {const mr=S*.022,m=document.createElement('canvas'),d2=d;m.width=m.height=Math.ceil(mr*2.4*d2);const g=m.getContext('2d');g.scale(d2,d2);g.fillStyle=G2;g.beginPath();g.arc(mr*1.2,mr*1.2,mr,0,7);g.fill();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(mr*1.2+mr*.5,mr*1.2-mr*.28,mr*.9,0,7);g.fill();moon={c:m,r:mr}}
+ bg=document.createElement('canvas');bg.width=W*d;bg.height=H*d;const b=bg.getContext('2d');b.setTransform(d,0,0,d,0,0);b.fillStyle=BG;b.fillRect(0,0,W,H);
+ b.filter=`blur(${S*.02}px)`;b.fillStyle=T.blob;[[.35,.45,.09],[.45,.4,.11],[.58,.47,.1],[.66,.42,.08],[.5,.55,.12]].forEach(([x,y,r])=>{b.beginPath();b.arc(x*W,y*H,r*S,0,7);b.fill()});b.filter='none'}
+function bandPath(bd,dx,grow){const p=new Path2D(),pts=bd.pts.map(q=>({x:q.x*W+dx,y:bd.dir>0?q.d*H:H-q.d*H,r:q.r*S+grow}));
+ if(bd.dir>0){p.moveTo(-50,-50);p.lineTo(W+50,-50);for(let i=pts.length-1;i>=0;i--)p.lineTo(pts[i].x,pts[i].y-grow*.0);p.closePath()}else{p.moveTo(-50,H+50);for(const q of pts)p.lineTo(q.x,q.y);p.lineTo(W+50,H+50);p.closePath()}
+ pts.forEach(q=>{p.moveTo(q.x+q.r,q.y);p.arc(q.x,q.y,q.r,0,6.2832)});return{p,pts}}
+function shade(u,pts,col,dir){cx.save();cx.clip(u);cx.fillStyle=col.sh;cx.fillRect(0,0,W,H);const o=S*.006;cx.translate(-o*.5,-o);cx.fillStyle=col.f;cx.fill(u);cx.translate(o*.5,o);
+ cx.strokeStyle=col.sh;cx.lineWidth=S*.0018;pts.forEach(q=>{cx.beginPath();cx.arc(q.x,q.y,q.r*.86,dir>0?.2:-2.9,dir>0?2.9:-.2);cx.stroke()});
+ cx.globalAlpha=.16;cx.fillStyle='#fff';pts.forEach(q=>{cx.beginPath();cx.arc(q.x-q.r*.3,q.y-q.r*.32,q.r*.42,0,7);cx.fill()});cx.restore()}
+function drawBandAt(bd,dx){const col=L[bd.l],lw=S*.0016;
+ cx.fillStyle=col.ln;cx.fill(bandPath(bd,dx,lw).p);const {p,pts}=bandPath(bd,dx,0);shade(p,pts,col,bd.dir)}
+function drawFloaterAt(f,dx){const col=L[f.l],lw=S*.0016,pts=f.c.map(p=>({x:p.x*W+dx,y:p.y*H,r:p.r*S*.5}));
+ cx.save();cx.beginPath();cx.rect(0,0,W,f.base*H);cx.clip();const u=r=>{const p=new Path2D();pts.forEach(q=>{p.moveTo(q.x+q.r+r,q.y);p.arc(q.x,q.y,q.r+r,0,6.2832)});return p};
+ cx.fillStyle=col.ln;cx.fill(u(lw));shade(u(0),pts,col,1);cx.restore();
+ cx.strokeStyle=col.ln;cx.lineWidth=lw*1.2;cx.beginPath();cx.moveTo(pts[0].x-pts[0].r*.8,f.base*H);cx.lineTo(pts[4].x+pts[4].r*.8,f.base*H);cx.stroke()}
+function grape(g){let x,y;const r=g.r*S;if(g.c===5){x=g.px;y=g.py}else if(g.c===4){x=g.x*W;y=g.y*H}else{const C=[[0,0,0],[W,0,1.5708],[W,H,3.1416],[0,H,4.7124]][g.c],a=C[2]+g.f*1.5708;x=C[0]+Math.cos(a)*g.rad*S;y=C[1]+Math.sin(a)*g.rad*S}cx.fillStyle=G;cx.beginPath();cx.arc(x,y,r+S*.0013,0,7);cx.fill();cx.fillStyle=T.b1;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle=T.b2;cx.beginPath();cx.arc(x+r*.15,y+r*.2,r*.55,0,7);cx.fill();cx.fillStyle=T.b3;cx.beginPath();cx.arc(x-r*.35,y-r*.35,r*.2,0,7);cx.fill()}
+function spiral(x,y,r,a0,dir,turns){cx.beginPath();const T=turns*6.28;for(let a=0;a<=T;a+=.1){const rr=r*(1-a/(T+.6));cx.lineTo(x+rr*Math.cos(a0+dir*a),y+rr*Math.sin(a0+dir*a))}cx.stroke()}
+function lace(y0,dir,x0,x1){const n=Math.round((x1-x0)*W/(S*.036)),w=(x1-x0)*W/n;cx.save();cx.translate(0,y0);cx.scale(1,dir);
+ const p=new Path2D();p.moveTo(x0*W,-5);for(let i=0;i<n;i++){const a=x0*W+i*w;p.lineTo(a,S*.018);p.arc(a+w/2,S*.018,w/2,3.1416,0,true)}p.lineTo(x1*W,-5);p.closePath();
+ cx.fillStyle=NAVY;cx.fill(p);cx.strokeStyle=G;cx.lineWidth=S*.0014;cx.stroke(p);
+ cx.save();cx.clip(p);cx.strokeStyle=ga(.7);cx.lineWidth=S*.0011;cx.beginPath();cx.moveTo(x0*W,S*.005);cx.lineTo(x1*W,S*.005);cx.stroke();
+ for(let i=0;i<n;i++){const a=x0*W+i*w;cx.beginPath();cx.arc(a+w/2,S*.018,w/2*.78,3.1416,0,true);cx.stroke();cx.fillStyle=G2;cx.save();cx.translate(a,S*.009);cx.rotate(.785);cx.fillRect(-S*.0022,-S*.0022,S*.0044,S*.0044);cx.restore();
+  cx.fillStyle=G;for(let k=1;k<4;k++){cx.beginPath();cx.arc(a+w*k/4,S*.0015+S*.0045,S*.001,0,7);cx.fill()}}
+ cx.restore();cx.strokeStyle=G;cx.lineWidth=S*.0014;
+ for(let i=0;i<n;i++){const a=x0*W+i*w+w/2;cx.beginPath();cx.arc(a,S*.024,S*.0035,0,7);cx.fillStyle=G2;cx.fill();spiral(a-w*.22,S*.012,w*.18,0,-1,1.2);spiral(a+w*.22,S*.012,w*.18,3.14,1,1.2)}cx.restore()}
+function cartouche(y,dir,k){const r=S*.06*k,x=W*.5;cx.save();cx.translate(x,y);cx.scale(1,dir);cx.strokeStyle=G;cx.lineWidth=S*.0022;cx.lineCap='round';
+ const sh=(k,dy)=>{const p=new Path2D();p.moveTo(-r*2.3*k,dy);p.bezierCurveTo(-r*2*k,dy+r*1.1*k,-r*.9*k,dy+r*1.3*k,0,dy+r*1.45*k);p.bezierCurveTo(r*.9*k,dy+r*1.3*k,r*2*k,dy+r*1.1*k,r*2.3*k,dy);p.closePath();return p};
+ const SH=sh(1,0);cx.fillStyle=NAVY;cx.fill(SH);cx.stroke(SH);
+ cx.save();cx.clip(SH);
+ cx.strokeStyle=ga(.28);cx.lineWidth=S*.0012;for(let i=0;i<=24;i++){const a=Math.PI*(i/24);cx.beginPath();cx.moveTo(Math.cos(a)*r*.55,r*.75+Math.sin(a)*r*.55*0-Math.sin(a)*0);cx.lineTo(Math.cos(a)*r*3,r*.75+Math.sin(a)*r*3*.5);cx.stroke()}
+ cx.strokeStyle=ga(.75);cx.lineWidth=S*.0013;cx.stroke(sh(.86,-r*.02));
+ cx.fillStyle=G2;{const n=34;for(let i=0;i<=n;i++){const tt=i/n;const b=(p0,p1,p2,p3,u)=>(1-u)**3*p0+3*(1-u)**2*u*p1+3*(1-u)*u*u*p2+u**3*p3;const k=.78,u=tt<.5?tt*2:(tt-.5)*2;const x=tt<.5?b(-r*2.3*k,-r*2*k,-r*.9*k,0,u):b(0,r*.9*k,r*2*k,r*2.3*k,u),y=tt<.5?b(0,r*1.1*k,r*1.3*k,r*1.45*k,u):b(r*1.45*k,r*1.3*k,r*1.1*k,0,u);cx.beginPath();cx.arc(x,y-r*.03,S*.0016,0,7);cx.fill()}}
+ cx.strokeStyle=G;cx.lineWidth=S*.0016;
+ for(const s2 of[-1,1]){
+  cx.beginPath();cx.moveTo(s2*r*.55,r*1.0);cx.bezierCurveTo(s2*r*.9,r*1.25,s2*r*1.35,r*.95,s2*r*1.2,r*.7);cx.stroke();spiral(s2*r*1.08,r*.74,r*.14,s2>0?0:3.14,-s2,1.2);
+  cx.beginPath();cx.moveTo(s2*r*.6,r*.3);cx.bezierCurveTo(s2*r*1.0,r*.45,s2*r*1.25,r*.25,s2*r*1.5,r*.4);cx.bezierCurveTo(s2*r*1.75,r*.55,s2*r*1.7,r*.8,s2*r*1.5,r*.82);cx.stroke();
+  cx.fillStyle=G;[[1.0,.42,.5],[1.3,.33,-.4],[1.66,.62,1.2],[.85,1.13,-.9],[1.25,1.0,.9]].forEach(([x,y,a])=>{cx.save();cx.translate(s2*r*x,r*y);cx.rotate(s2*a);cx.beginPath();cx.ellipse(0,0,r*.035,r*.085,0,0,7);cx.fill();cx.restore()});
+  cx.fillStyle=G2;[[1.9,.22,.06],[.35,1.2,.05],[1.7,1.0,.045]].forEach(([x,y,z])=>{const X=s2*r*x,Y=r*y,q=r*z;cx.beginPath();cx.moveTo(X,Y-q*2);cx.quadraticCurveTo(X+q*.25,Y-q*.25,X+q*2,Y);cx.quadraticCurveTo(X+q*.25,Y+q*.25,X,Y+q*2);cx.quadraticCurveTo(X-q*.25,Y+q*.25,X-q*2,Y);cx.quadraticCurveTo(X-q*.25,Y-q*.25,X,Y-q*2);cx.fill()});
+ }
+ cx.restore();cx.strokeStyle=G;cx.lineWidth=S*.0022;
+ for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*r*.5,r*.55);cx.bezierCurveTo(s*r*1.1,r*1.4,s*r*2.2,r*1.2,s*r*2.1,r*.55);cx.stroke();spiral(s*r*1.78,r*.62,r*.34,s>0?0:3.14,s,1.4);
+  cx.beginPath();cx.moveTo(s*r*.35,r*.2);cx.bezierCurveTo(s*r*1.2,r*.1,s*r*1.6,r*.25,s*r*2.6,r*.15);cx.bezierCurveTo(s*r*3.3,r*.1,s*r*3.6,r*.5,s*r*3.3,r*.75);cx.stroke();spiral(s*r*3.05,r*.62,r*.22,s>0?0:3.14,-s,1.3)}
+ cx.fillStyle=T.inner;cx.beginPath();cx.arc(0,r*.75,r*.5,0,7);cx.fill();cx.stroke();cx.beginPath();cx.arc(0,r*.75,r*.38,0,7);cx.stroke();
+ cx.fillStyle=G2;for(let k=0;k<8;k++){cx.save();cx.translate(0,r*.75);cx.rotate(k*.785);cx.beginPath();cx.ellipse(0,-r*.2,r*.06,r*.14,0,0,7);cx.fill();cx.restore()}
+ cx.beginPath();cx.arc(0,r*.75,r*.07,0,7);cx.fillStyle=G;cx.fill();
+ cx.beginPath();cx.moveTo(0,r*1.45);cx.lineTo(r*.12,r*1.75);cx.lineTo(0,r*2.15);cx.lineTo(-r*.12,r*1.75);cx.fillStyle=G2;cx.fill();cx.restore()}
+function twinkle(x,y,s,a){cx.save();cx.translate(x,y);cx.scale(a,a);const ray=(len,wid,rot)=>{cx.save();cx.rotate(rot);cx.beginPath();cx.moveTo(0,-len);cx.quadraticCurveTo(wid,-wid,len*.0+wid*.0+wid,0);cx.quadraticCurveTo(wid,wid,0,len);cx.quadraticCurveTo(-wid,wid,-wid,0);cx.quadraticCurveTo(-wid,-wid,0,-len);cx.fill();cx.restore()};
+ ray(s,s*.09,0);ray(s*.75,s*.09,1.5708);ray(s*.32,s*.06,.785);ray(s*.32,s*.06,-.785);cx.restore()}
+function five(x,y,s,rot){cx.beginPath();for(let i=0;i<10;i++){const rr=i%2?s*.45:s,a=rot+i*.6283-1.5708;cx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}cx.fill()}
+function orb(){const x=W*.21,y=H*.32,r=S*.016;cx.fillStyle=G;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.save();cx.beginPath();cx.arc(x,y,r,0,7);cx.clip();cx.strokeStyle=T.orbS;cx.lineWidth=S*.0018;for(let i=-2;i<=2;i++){cx.beginPath();cx.ellipse(x,y+i*r*.4,r*1.2,r*.15,-.3,0,7);cx.stroke()}cx.restore();cx.strokeStyle=G;cx.lineWidth=S*.0015;cx.beginPath();cx.arc(x,y,r*1.45,0,7);cx.stroke()}
+function orbits(t){cx.strokeStyle=ga(.55);cx.lineWidth=S*.0014;[[.2,.0,.14,.35,1.2],[.8,.02,.13,1.9,2.8],[.12,1.02,.12,4.6,5.6],[.88,.98,.1,3.6,4.5]].forEach(([x,y,r,a,b],i)=>{const sp=t*.00003*(i%2?1:-1);cx.beginPath();cx.arc(x*W,y*H,r*S,a+sp,b+sp);cx.stroke();cx.beginPath();cx.arc(x*W,y*H,r*S*.93,a+.2+sp,b-.3+sp);cx.stroke()})}
+
+const MOTIFS=[[{x:0,y:0,r:1},{x:1.35,y:-.35,r:1.3},{x:2.65,y:0,r:.95}],[{x:0,y:0,r:.85},{x:1.15,y:-.45,r:1.2},{x:2.3,y:-.1,r:1},{x:3.3,y:.1,r:.7}]];
+function cloudMotifAt(m,bob,dx){const u=S*.024*m.k,C=MOTIFS[m.v];
+ const span=C[C.length-1].x;cx.save();cx.translate(m.x*W+dx,m.y*H+bob);cx.scale(m.side<0?u:-u,u);cx.translate(-span/2,0);
+ const pts=[],c0=C[0],cN=C[C.length-1];
+ for(let a=-Math.PI-2.3*Math.PI;a<=-Math.PI;a+=.06){const f=(a+Math.PI+2.3*Math.PI)/(2.3*Math.PI),rr=c0.r*(.22+.78*f);pts.push([c0.x+rr*Math.cos(a),c0.y+rr*Math.sin(a)])}
+ for(let x=c0.x-c0.r;x<=cN.x+cN.r;x+=.04){let y=1e9;C.forEach(c=>{const d=x-c.x;if(Math.abs(d)<=c.r)y=Math.min(y,c.y-Math.sqrt(c.r*c.r-d*d))});if(y<1e8)pts.push([x,y])}
+ for(let a=0;a<=2.1*Math.PI;a+=.06){const f=a/(2.1*Math.PI),rr=cN.r*(1-.75*f);pts.push([cN.x+rr*Math.cos(a),cN.y+rr*Math.sin(a)])}
+ cx.beginPath();pts.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));
+ cx.restore();cx.save();cx.strokeStyle=ga(.9);cx.lineWidth=S*.0017;cx.lineJoin='round';cx.lineCap='round';cx.stroke();
+ cx.restore();
+ cx.save();cx.translate(m.x*W+dx,m.y*H+bob);cx.scale(m.side<0?u:-u,u);cx.translate(-span/2,0);cx.beginPath();const b=C[1];for(let a=-2.6;a<=-.9;a+=.06)cx.lineTo(b.x+b.r*.62*Math.cos(a),b.y+b.r*.62*Math.sin(a));cx.restore();cx.strokeStyle=ga(.55);cx.lineWidth=S*.0013;cx.stroke()}
+
+let beadSets=[];
+function hsh(a,b,c){const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}
+function computeBeads(){beadSets=bands.filter(b=>b.l===3).map(bd=>{const dir=bd.dir,pts=bd.pts.map(q=>({x:q.x*W,y:dir>0?q.d*H:H-q.d*H,r:q.r*S}));
+ const edge=x=>{let y=dir>0?-1e9:1e9;pts.forEach(q=>{const d=x-q.x;if(Math.abs(d)<q.r){const v=q.y+dir*Math.sqrt(q.r*q.r-d*d);y=dir>0?Math.max(y,v):Math.min(y,v)}});return y};
+ const R0=S*.021,gap=S*.008,hx=R0*1.7,hy=R0*1.5,list=[];
+ for(let j=0;j<7;j++)for(let i=0;i*hx<W+2*R0;i++){const x=-R0+i*hx+(j%2)*hx/2+(hsh(i,j,dir)-.5)*hx*.7;if(x>W*.28&&x<W*.72)continue;
+  const r=R0*(.7+hsh(j,i,5+dir)*.6),y=dir>0?r*.1+j*hy+(hsh(i,j,9)-.5)*hy*.8:H-r*.1-j*hy-(hsh(i,j,9)-.5)*hy*.8;
+  let good=true;for(const xx of[x-r*.9,x,x+r*.9]){const e=edge(xx);if(!(Math.abs(e)<1e8)||dir*(e-y)<r+gap){good=false;break}}
+  if(good){const cxr=x<W/2?0:W,cyr=dir>0?0:H;list.push({x,y,r,d:Math.hypot(x-cxr,(y-cyr)*1.4)})}}
+ const out=[];for(const side of[0,1]){const g=list.filter(b=>(b.x<W/2)===(side===0)).sort((a,b)=>a.d-b.d);out.push(...g.slice(0,Math.round(g.length*.6)))}
+ out.sort((a,b)=>b.d-a.d);return{bd,out}})}
+function beadsAt(bd,dx){beadSets.forEach(s=>{if(s.bd===bd)s.out.forEach(b=>grape({c:5,px:b.x+dx,py:b.y,r:b.r/S}))})}
+/* ---- แคช: ส่วนที่ไม่ขยับวาดเป็นภาพครั้งเดียว ส่วนที่ขยับวาดเป็นภาพย่อยแล้วแค่เลื่อนตำแหน่ง ---- */
+function bake(w,h,fn){const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*DPR));c.height=Math.max(1,Math.ceil(h*DPR));const prev=cx;cx=c.getContext('2d');cx.setTransform(DPR,0,0,DPR,0,0);fn();cx=prev;return c}
+let C={};
+function cache(){const lw=S*.0016,pad=Math.ceil(S*.006)+2;
+ C.base=bake(W,H,()=>{cx.drawImage(bg,0,0,W,H);orb()});
+ C.bands=bands.map(bd=>{let y0,y1;if(bd.dir>0){y0=0;y1=Math.max(...bd.pts.map(q=>q.d*H+q.r*S))+lw+4}else{y0=Math.min(...bd.pts.map(q=>H-q.d*H-q.r*S))-lw-4;y1=H}
+  y0=Math.max(0,Math.floor(y0));y1=Math.min(H,Math.ceil(y1));const w=W+2*pad,h=Math.max(1,y1-y0);
+  return{bd,y0,w,h,c:bake(w,h,()=>{cx.translate(pad,-y0);drawBandAt(bd,0);if(bd.l===3)beadsAt(bd,0)})}});
+ C.floaters=floaters.map(f=>{const r=Math.max(...f.c.map(q=>q.r))*S*.5,x0=Math.min(...f.c.map(q=>q.x))*W-r-pad-4,x1=Math.max(...f.c.map(q=>q.x))*W+r+pad+4,y0=Math.min(...f.c.map(q=>q.y*H-q.r*S*.5))-lw-4,y1=f.base*H+lw+4;
+  return{f,x0,y0,w:x1-x0,h:y1-y0,c:bake(x1-x0,y1-y0,()=>{cx.translate(-x0,-y0);drawFloaterAt(f,0)})}});
+ C.motifs=motifs.map(m=>{const u=S*.024*m.k,hw=u*3.6+S*.008,hh=u*2.4+S*.006;return{m,hw,hh,c:bake(hw*2,hh*2,()=>{cx.translate(-m.x*W+hw,-m.y*H+hh);cloudMotifAt(m,0,0)})}});
+ {const g=S*.035,sz=moon.r*2.4+g*2;C.moon={sz,c:bake(sz,sz,()=>{cx.shadowColor=G;cx.shadowBlur=S*.03;cx.drawImage(moon.c,g,g,moon.r*2.4,moon.r*2.4)})}}
+ C.tw=stars.filter(s=>s.type==='tw').map(s=>{const r=s.s*S,g=S*.012,sz=(r+g)*2;return{s,sz,c:bake(sz,sz,()=>{cx.shadowColor=G;cx.shadowBlur=S*.01;cx.fillStyle=G2;twinkle(sz/2,sz/2,r,1)})}});
+ C.top=bake(W,H,()=>{lace(0,1,.3,.7);lace(H,-1,.38,.62);cartouche(-S*.004,1,1);cartouche(H+S*.004,-1,.85);
+  const v=cx.createRadialGradient(W*.5,H*.5,W*.32,W*.5,H*.5,W*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,T.vig);cx.fillStyle=v;cx.fillRect(0,0,W,H)});
+ C.pad=pad}
+function frame(t){cx=ctx0;cx.drawImage(C.base,0,0,W,H);
+ dust.forEach(d=>{cx.globalAlpha=.15+.45*Math.abs(Math.sin(t*TWS*d.sp+d.ph));cx.fillStyle=G2;cx.beginPath();cx.arc(d.x*W,d.y*H,d.s*S,0,7);cx.fill()});cx.globalAlpha=1;
+ orbits(t);
+ C.motifs.forEach(o=>{const m=o.m,bob=Math.sin(t*.0004+m.ph)*S*.004,dx=Math.sin(t*.00015+m.ph)*S*.006;cx.drawImage(o.c,m.x*W-o.hw+dx,m.y*H-o.hh+bob,o.hw*2,o.hh*2)});
+ {const x=W*.875,y=H*.63+Math.sin(t*.0004)*S*.003,z=C.moon.sz;cx.drawImage(C.moon.c,x-z/2,y-z/2,z,z)}
+ C.tw.forEach(o=>{const s=o.s,tw=.35+.65*Math.abs(Math.sin(t*TWS*s.sp+s.ph)),a=.8+.2*tw,z=o.sz*a;cx.drawImage(o.c,s.x*W-z/2,s.y*H-z/2,z,z)});
+ stars.forEach(s=>{if(s.type==='tw')return;const tw=.35+.65*Math.abs(Math.sin(t*TWS*s.sp+s.ph)),x=s.x*W,y=s.y*H;
+  if(s.type==='five'){cx.globalAlpha=.55+.45*tw;cx.fillStyle=G;five(x,y,s.s*S,s.ph);cx.globalAlpha=1}
+  else{cx.globalAlpha=tw;cx.fillStyle=G2;cx.beginPath();cx.arc(x,y,s.s*S,0,7);cx.fill();cx.globalAlpha=1}});
+ C.floaters.forEach(o=>{const dx=Math.sin(t*.00012+o.f.ph)*S*.006;cx.drawImage(o.c,o.x0+dx,o.y0,o.w,o.h)});
+ for(let l=0;l<4;l++)C.bands.forEach(o=>{if(o.bd.l!==l)return;const dx=Math.sin(t*.00012+o.bd.ph)*S*.005;cx.drawImage(o.c,dx-C.pad,o.y0,o.w,o.h)});
+ cx.drawImage(C.top,0,0,W,H)}
+size();build();computeBeads();cache();
+addEventListener('resize',()=>{size();computeBeads();cache();if(!raf)frame(performance.now())});
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf=0;const tick=t=>{frame(t);raf=requestAnimationFrame(tick)};
+frame(0);if(still)return;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0}else if(!raf)raf=requestAnimationFrame(tick)});
+raf=requestAnimationFrame(tick);
+}
+
+const NIGHT={G:'#E2AE6B',G2:'#F6D3A0',gr:'226,174,107',BG:'#18132F',NAVY:'#1C1640',inner:'#231C44',b1:'#2A2152',b2:'#4C4182',b3:'#8478B8',orbS:'#A8774A',blob:'rgba(50,40,92,.42)',vig:'rgba(6,3,18,.3)',
+ L:[{f:'#2C2452',sh:'#201A40',ln:'rgba(226,174,107,.5)'},{f:'#544880',sh:'#41376B',ln:'#E2AE6B'},{f:'#9C93B5',sh:'#7F769C',ln:'#E2AE6B'},{f:'#F2DFC7',sh:'#D6BEA0',ln:'#C99E6A'},{f:'#9C93B5',sh:'#7F769C',ln:'#E2AE6B'}]};
+makeSky(document.getElementById('skyBg'),NIGHT);
+})();
+
+/* ===== สัญลักษณ์ hero + ของตกแต่งข้างแท็บหัวข้อ: ดาวเคราะห์ + ประกาย (Star Orbit) ===== */
+(function(){
+const G='#E2AE6B',G2='#F6D3A0',STR='#A8774A';
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const star=(x,y,s,c,cls)=>`<path${cls?` class="${cls}"`:''} d="M${x} ${y-s}Q${x+s*.15} ${y-s*.15} ${x+s} ${y}Q${x+s*.15} ${y+s*.15} ${x} ${y+s}Q${x-s*.15} ${y+s*.15} ${x-s} ${y}Q${x-s*.15} ${y-s*.15} ${x} ${y-s}Z" fill="${c}"/>`;
+const planet=(id,cx,cy,r,rx,ry,sw)=>`<defs><clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs>
+<path d="M${cx-rx} ${cy} A${rx} ${ry} 0 0 1 ${cx+rx} ${cy}" fill="none" stroke="${G}" stroke-width="${sw}" transform="rotate(-18 ${cx} ${cy})"/>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="${G}"/><g clip-path="url(#${id})" stroke="${STR}" stroke-width="${r*.11}" fill="none">${[-.5,-.15,.2,.55].map(k=>`<ellipse cx="${cx}" cy="${cy+k*r}" rx="${r*1.2}" ry="${r*.15}" transform="rotate(-18 ${cx} ${cy+k*r})"/>`).join('')}</g>
+<path d="M${cx-rx} ${cy} A${rx} ${ry} 0 0 0 ${cx+rx} ${cy}" fill="none" stroke="${G}" stroke-width="${sw}" transform="rotate(-18 ${cx} ${cy})"/>`;
+/* hero */
+document.getElementById('heroDeco').innerHTML=`<svg viewBox="10 10 92 80" width="110" height="96" aria-hidden="true">${planet('soH',52,58,20,38,11,1.8)}
+<g class="so-tw">${star(86,24,11,G2)}</g><g class="so-tw d2">${star(22,30,5,G)}</g><circle class="so-dot" cx="90" cy="76" r="1.8" fill="${G2}"/><circle class="so-dot d2" cx="20" cy="76" r="1.4" fill="${G2}"/></svg>`;
+/* ข้างแท็บหัวข้อ: ดาวเคราะห์ + วงโคจรเส้นประ + ดวงจันทร์ไล่เฟส (ข้างขึ้นข้างแรม)
+   ยาวเต็มช่วง เส้นเริ่มจากกลางดาวเคราะห์ (อยู่หลังดาว) ภาพนิ่ง วาดใหม่เมื่อขนาดเปลี่ยน */
+const H=62,CY=H-23,PX=16,PY=CY-2,BGC='#18132F';
+const deco=(id,W)=>{
+ const c1=[W*.3,CY-64],c2=[W*.6,CY+46],p3=[W,CY-4];
+ const bz=t=>{const u=1-t;return[u*u*u*PX+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t*t*t*p3[0],u*u*u*PY+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t*t*t*p3[1]]};
+ const path=`M${PX} ${PY} C${c1.join(' ')} ${c2.join(' ')} ${p3.join(' ')}`;
+ const n=Math.max(4,Math.min(7,Math.round(W/110)));let moons='',masks='';
+ for(let i=1;i<=n;i++){const t=i/(n+.6),[x,y]=bz(t),r=6.6-i*(2.6/n),f=1-(i-1)/(n-1);/* f: 1 = เกือบเต็มดวง → 0 = เสี้ยวบาง */
+  if(f>=.999){moons+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${G2}"/>`;continue}
+  const off=(r*(.3+1.75*f)).toFixed(2),mid=id+'m'+i;
+  masks+=`<mask id="${mid}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff"/><circle cx="${(x+ +off).toFixed(1)}" cy="${(y-r*.12).toFixed(1)}" r="${(r*.98).toFixed(2)}" fill="#000"/></mask>`;
+  moons+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r+2.2).toFixed(2)}" fill="${BGC}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="${G2}" mask="url(#${mid})"/>`}
+ return `<svg width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${PX}" x2="${W}" y1="0" y2="0"><stop offset="0" stop-color="${G2}"/><stop offset=".12" stop-color="${G}"/><stop offset=".85" stop-color="${G}" stop-opacity=".65"/><stop offset="1" stop-color="${G}" stop-opacity=".2"/></linearGradient>${masks}</defs>
+<path d="${path}" fill="none" stroke="url(#${id}g)" stroke-width="1.4" stroke-dasharray="6 5"/>${moons}
+${planet(id+'c',PX,PY,8,15,4.3,1.3)}</svg>`};
+const draw=(d,i)=>{const W=Math.floor(d.clientWidth);if(!W||+d.dataset.w===W)return;d.dataset.w=W;d.innerHTML=deco('so'+i,W)};
+const decos=[...document.querySelectorAll('.deco')];
+decos.forEach(draw);
+/* วาดในเฟรมถัดไป (ไม่วาดในจังหวะที่ ResizeObserver แจ้ง) กัน error "ResizeObserver loop" */
+let q=0;const later=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;decos.forEach(draw)})};
+if(window.ResizeObserver){const ro=new ResizeObserver(later);decos.forEach(d=>ro.observe(d))}
+else addEventListener('resize',later);
+})();
+
+/* ===== แถบหัวข้อในบทเรียน: ปุ่มหัวข้อ + เส้นเชื่อม + สลับหัวข้อ ===== */
+const Tabs=(function(){
+const SAGE='#C4B8E0',SAND='#ECE6F4',LN=.16,FR=.28;
+const box=document.getElementById('tabs');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lesson=null,topics=[],ts=[],fs=[],st=[],cur=0,timers=[],raf=0,ro=null;
+
+function build(k){const t=ts[k];if(!t)return;t.querySelector('svg')?.remove();const w=t.offsetWidth,h=t.offsetHeight,r=8,i=1,m=h/2;if(!w)return;
+ const top=`M${i} ${m} V${r} Q${i} ${i} ${r} ${i} H${w-r} Q${w-i} ${i} ${w-i} ${r} V${m}`;
+ const bot=`M${i} ${m} V${h-r} Q${i} ${h-i} ${r} ${h-i} H${w-r} Q${w-i} ${h-i} ${w-i} ${h-r} V${m}`;
+ t.insertAdjacentHTML('afterbegin',`<svg width="${w}" height="${h}" aria-hidden="true"><path class="base" d="${top}"/><path class="base" d="${bot}"/><path class="p" d="${top}"/><path class="p" d="${bot}"/></svg>`);
+ t.querySelectorAll('.p').forEach(p=>{const L=p.getTotalLength();p.dataset.L=L;p.style.strokeDasharray=L;p.style.stroke=st[k].color;p.style.strokeDashoffset=st[k].on?0:L})}
+function frame(k,on,color,dur){st[k]={on,color};ts[k].querySelectorAll('.p').forEach(p=>{p.style.transition=`stroke-dashoffset ${dur}s linear, stroke .3s`;p.style.stroke=color;p.style.strokeDashoffset=on?0:p.dataset.L})}
+function line(k,on,dur){const f=fs[k];f.style.transition=`width ${dur}s linear`;f.style.width=on?'100%':'0'}
+const S={done:[SAGE,1,400,'#5E5090',SAND,'#5E5090'],cur:[SAND,1,700,'#5E5090',SAND,'#5E5090'],todo:[SAGE,.6,400,'transparent',SAGE,'#5E5090']};
+function look(k,s0){const t=ts[k],n=t.querySelector('.n'),s=S[s0];t.style.color=s[0];n.style.opacity=s[1];t.querySelector('.lb').style.opacity=s[1];t.querySelector('.lb').style.fontWeight=s[2];n.style.background=s[3];n.style.color=s[4];n.style.borderColor=s[5];
+ if(s0==='cur')t.setAttribute('aria-current','step');else t.removeAttribute('aria-current')}
+const at=(s,fn)=>timers.push(setTimeout(fn,s*1000));
+const center=k=>{const t=ts[k];box.scrollLeft=t.offsetLeft-box.offsetLeft-(box.clientWidth-t.offsetWidth)/2};
+/* ย้อนกลับ: หดรวดเดียว เร็ว-ช้า-เร็ว */
+const ease=t=>t-0.8*Math.sin(2*Math.PI*t)/(2*Math.PI);
+function snapBack(prev,j){const seg=[];
+ for(let k=prev;k>j;k--){const ps=[...ts[k].querySelectorAll('.p')];seg.push({type:'f',k,len:+ps[0].dataset.L,ps});const f=fs[k-1];seg.push({type:'l',len:f.parentNode.offsetWidth,f})}
+ seg.forEach(s=>{if(s.type==='f')s.ps.forEach(p=>{p.style.transition='stroke .3s';p.style.strokeDashoffset=0});else{s.f.style.transition='none';s.f.style.width='100%'}});
+ const total=seg.reduce((a,s)=>a+s.len,0),dur=500+120*(prev-j),t0=performance.now(),marked=new Set();
+ function step(now){const p=Math.min(1,(now-t0)/dur),d=ease(p)*total;let acc=0;
+  seg.forEach(s=>{const q=Math.max(0,Math.min(1,(d-acc)/s.len));acc+=s.len;
+   if(s.type==='f'){s.ps.forEach(pp=>pp.style.strokeDashoffset=q*pp.dataset.L);if(q>0&&!marked.has(s.k)){marked.add(s.k);look(s.k,'todo')}if(q>=1)st[s.k]={on:false,color:SAGE}}
+   else s.f.style.width=(1-q)*100+'%'});
+  if(p<1)raf=requestAnimationFrame(step);else{look(j,'cur');frame(j,true,SAND,0)}}
+ raf=requestAnimationFrame(step)}
+/* แสดงเนื้อหาหัวข้อ */
+function show(j,dir){topics.forEach((a,k)=>{a.hidden=k!==j});const a=topics[j];
+ if(dir){a.style.animation='none';void a.offsetWidth;a.style.animation=`${dir>0?'inR':'inL'} .42s cubic-bezier(.2,.7,.2,1)`}
+ const y=document.getElementById('lessonView').offsetTop-document.getElementById('topbar').offsetHeight;if(dir&&window.scrollY>y)window.scrollTo({top:0,behavior:'smooth'});
+ try{history.replaceState(null,'','#'+lesson.id+'/t'+(j+1))}catch(e){}}
+function go(j,anim){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);const prev=cur;cur=j;
+ if(!anim){ts.forEach((_,k)=>{frame(k,k<=j,k<j?SAGE:SAND,0);look(k,k<j?'done':k==j?'cur':'todo')});fs.forEach((_,k)=>line(k,k<j,0));show(j,0);center(j);return}
+ if(j===prev)return;let d=0;center(j);
+ if(j>prev){look(prev,'done');frame(prev,true,SAGE,0);
+  for(let k=prev;k<j;k++){at(d,()=>line(k,true,LN));d+=LN;const n=k+1,last=n===j;at(d,()=>frame(n,true,last?SAND:SAGE,FR));d+=FR;at(d,()=>look(n,last?'cur':'done'))}}
+ else snapBack(prev,j);
+ show(j,j>prev?1:-1)}
+/* เปิดบท: สร้างปุ่มหัวข้อใหม่จาก <h1> ของบทนั้น */
+function mount(sec,start){
+ timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);if(ro)ro.disconnect();
+ lesson=sec;topics=[...sec.querySelectorAll('.topic')];
+ if(!topics.length){box.innerHTML='';ts=[];return}
+ const T=topics.map(a=>(a.querySelector('.hd h1')||{}).textContent||'หัวข้อ');
+ box.innerHTML=T.map((t,j)=>(j?'<div class="ln"><div class="f"></div></div>':'')+`<button type="button" class="t" data-j="${j}"><span class="n">${j+1}</span><span class="lb" data-t="${esc(t)}">${esc(t)}</span></button>`).join('');
+ ts=[...box.querySelectorAll('.t')];fs=[...box.querySelectorAll('.ln .f')];st=ts.map(()=>({on:false,color:SAGE}));
+ start=Math.min(Math.max(start||0,0),T.length-1);cur=start;
+ ts.forEach((_,k)=>build(k));go(start,false);
+ if(window.ResizeObserver){ro=new ResizeObserver(es=>es.forEach(e=>build(ts.indexOf(e.target))));ts.forEach(t=>ro.observe(t))}}
+box.addEventListener('click',e=>{const t=e.target.closest('.t');if(t)go(+t.dataset.j,true)});
+return {mount};
+})();
+
+/* ===== สลับหน้า: เมนู ⇄ บทเรียน (ดูจาก #ที่อยู่) =====
+   แอนิเมชัน: เลื่อนเหมือนพลิกหน้า เริ่มช้า → เร่งเร็ว → ชะลอนิดเดียวตอนถึง
+   - แถบบนไม่เลื่อน แค่จางสลับเนื้อในแถบ
+   - เข้าบท   : เมนูเลื่อนออกซ้าย / บทเรียนเลื่อนเข้าจากขวา
+   - กลับเมนู : สวนทางกัน
+   ปรับความเร็วที่ PAGE_MS / ความเร่งที่ PAGE_EASE */
+(function(){
+const PAGE_MS=600, PAGE_EASE='cubic-bezier(.7,0,.3,1)';   /* เริ่มช้า → เร่งเร็ว → แตะเบรกนิดเดียวตอนถึง */
+const MS=document.getElementById('menuScreen'),LS=document.getElementById('lessonScreen'),lv=document.getElementById('lessonView'),TB=document.getElementById('topbar');
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let menuY=0,onMenu=true,running=null;
+function finish(){if(running){running.forEach(a=>a.cancel());running=null}
+ [MS,LS].forEach(s=>{if(s.classList.contains('leaving')){s.hidden=true;s.classList.remove('leaving')}s.classList.remove('moving');s.style.cssText='';s.scrollTop=0})}
+/* หน้าเก่าค้างไว้ตรงที่เลื่อนอยู่ แล้วเลื่อนออก / หน้าใหม่เลื่อนเข้า */
+function slide(out,inn,dir,y){
+ if(still)return;
+ const barH=TB.offsetHeight;
+ out.hidden=false;out.classList.add('leaving','moving');inn.classList.add('moving');
+ if(out===MS)heroAnims().forEach(a=>a.finish());   /* เมนูที่กำลังเลื่อนออก: หัวเว็บอยู่ท่าจบ ไม่เล่นซ้ำ */
+ out.style.top=Math.max(0,barH-y)+'px';out.scrollTop=Math.max(0,y-barH);   /* ค้างหน้าเก่าไว้ใต้แถบบน ตรงที่เลื่อนอยู่ */
+ if(dir<0)out.style.zIndex=3;   /* ตอนกลับ: หน้าบทเรียนเลื่อนออกทับเมนู */
+ const o={duration:PAGE_MS,easing:PAGE_EASE,fill:'both'};
+ /* หน้าเก่าจางหายก่อนครึ่งทาง หน้าใหม่ค่อยโผล่หลังจากนั้น จะได้ไม่ซ้อนกันมั่ว */
+ const OUT=x=>[{transform:'none',opacity:1},{opacity:0,offset:.45},{transform:`translateX(${x})`,opacity:0}];
+ const IN=x=>[{transform:`translateX(${x})`,opacity:0},{opacity:0,offset:.3},{transform:'none',opacity:1}];
+ const a=dir>0
+  ?[out.animate(OUT('-18%'),o),inn.animate(IN('45%'),o)]
+  :[out.animate(OUT('45%'),o),inn.animate(IN('-18%'),o)];
+ /* รอให้หน้าใหม่วาดเสร็จก่อน 2 เฟรม แล้วค่อยเริ่มเลื่อน (กันกระตุกเฟรมแรก) */
+ a.forEach(x=>x.pause());requestAnimationFrame(()=>requestAnimationFrame(()=>a.forEach(x=>x.play())));
+ running=a;a[0].finished.then(()=>{if(running===a){running=null;finish()}}).catch(()=>{})}
+/* เล่นแอนิเมชันหัวเว็บ (ตราปั๊ม → เส้น → ชื่อ) ใหม่ตั้งแต่ต้น */
+/* แอนิเมชันเปิดตัวหัวเว็บ (ตราปั๊ม/เส้น/ชื่อ) = แอนิเมชันที่มีจุดจบ (ไม่นับดาวที่กระพริบวนไม่รู้จบ) */
+const heroAnims=()=>document.querySelector('.hero').getAnimations({subtree:true}).filter(a=>a.effect&&a.effect.getComputedTiming().endTime!==Infinity);
+function replayHero(delay){
+ const as=heroAnims();
+ as.forEach(a=>{a.pause();a.currentTime=0});
+ setTimeout(()=>as.forEach(a=>a.play()),delay)}
+function route(h){
+ if(typeof h!=='string')h=location.hash;
+ const m=h.match(/^#([\w-]+)(?:\/t(\d+))?$/),sec=m&&m[1]!=='menu'?document.getElementById(m[1]):null;
+ finish();const y=window.scrollY;
+ if(sec&&sec.classList.contains('lesson')){
+  const from=onMenu&&!first;if(onMenu)menuY=y;onMenu=false;
+  MS.hidden=true;LS.hidden=false;TB.dataset.mode='lesson';
+  lv.querySelectorAll('.lesson').forEach(s=>s.hidden=s!==sec);
+  window.scrollTo(0,0);
+  Tabs.mount(sec,m[2]?+m[2]-1:0);
+  if(from)slide(MS,LS,1,y);
+ }else{
+  const from=!onMenu&&!first;
+  LS.hidden=true;MS.hidden=false;TB.dataset.mode='menu';
+  if(!onMenu)window.scrollTo(0,menuY);onMenu=true;
+  if(from)slide(LS,MS,-1,y);
+  replayHero(from&&!still?PAGE_MS*.5:0);   /* กลับมาหน้าเมนู: ตราปั๊มเล่นใหม่ หลังหน้าเลื่อนเข้ามาครึ่งทาง */
+ }
+ first=false;
+}
+let first=true;
+/* ลิงก์ #… ในหน้า (การ์ด, ปุ่มกลับ, ป้ายอัปเดต) */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();
+ const h=a.getAttribute('href');try{history.pushState(null,'',h)}catch(err){}
+ route(h)});
+window.addEventListener('popstate',route);
+window.addEventListener('hashchange',route);
+route();
+})();
+</script>
+<style>
+/* ===== ช่องค้นหาในบทสรุป syntax ===== */
+.syn-search{position:relative;margin:4px 0 22px;z-index:5}
+.syn-search .sbox{display:flex;align-items:center;gap:10px;background:#18132F;border:2px solid #5E5090;border-radius:12px;padding:0 14px;box-shadow:inset 0 2px 5px rgba(0,0,0,.35);transition:border-color .2s}
+.syn-search .sbox:focus-within{border-color:#C4B8E0}
+.syn-search .sbox svg{flex:none;width:20px;height:20px;color:#C4B8E0}
+.syn-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#ECE6F4;font:inherit;font-size:16px;padding:13px 0}
+.syn-search input::placeholder{color:#C4B8E0;opacity:.75}
+.syn-search .res{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#3A3068;border:2px solid #5E5090;border-radius:12px;padding:6px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.syn-search .res[hidden]{display:none}
+.syn-search .it{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:10px 12px;color:#ECE6F4;font:inherit;cursor:pointer}
+.syn-search .it+.it{border-top:1px dashed #5E5090;border-radius:0}
+.syn-search .it:hover,.syn-search .it.on{background:#5E5090;border-radius:8px}
+.syn-search .it .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.syn-search .it b{font-size:16px}
+.syn-search .it .ch{font-size:12px;padding:1px 8px;border-radius:999px;background:#ECE6F4;color:#18132F;font-weight:700}
+.syn-search .it code{display:block;margin-top:4px;font-family:var(--mono);font-size:13px;color:#E2AE6B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syn-search .it .sm{display:block;margin-top:2px;font-size:13px;color:#ECE6F4;opacity:.8}
+.syn-search .none{padding:10px 12px;color:#C4B8E0}
+@keyframes synFlash{0%,100%{box-shadow:0 0 0 0 rgba(236,230,244,0)}30%{box-shadow:0 0 0 4px rgba(236,230,244,.85)}}
+.sec.syn-hit .box{animation:synFlash 1.4s ease 2}
+</style>
+<script>
+/* ===== ค้นหาคำสั่งในบทสรุป syntax: แสดง 3 อันดับที่ใกล้ที่สุด ===== */
+(function(){
+const wrap=document.querySelector('.syn-search');if(!wrap)return;
+const sec=wrap.closest('.lesson'),inp=wrap.querySelector('input'),res=wrap.querySelector('.res');
+const norm=s=>s.toLowerCase().replace(/std::/g,'').replace(/\s+/g,' ').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* สร้างดัชนีจากกล่องคำสั่งทุกกล่อง */
+const IDX=[];
+[...sec.querySelectorAll('.topic')].forEach((a,j)=>{
+ const chap=(a.querySelector('.hd h1')||{}).textContent||'';const chn=(chap.match(/บท\s*\d+/)||[chap.split(' ')[0]])[0];
+ a.querySelectorAll('.sec').forEach(s=>{
+  const name=(s.querySelector('h2')||{}).textContent||'';const pres=[...s.querySelectorAll('pre.cb')];
+  const pat=pres[0]?pres[0].textContent.trim():'',ex=pres.slice(1).map(p=>p.textContent).join(' ');
+  const tb=[...s.querySelectorAll('table')].map(t=>t.textContent).join(' ');
+  const sm=[...s.querySelectorAll('.ruled:not(.note) p')].map(p=>p.textContent).join(' ');
+  IDX.push({j,sec:s,name,chn,lines:pat.split('\n'),sm,f:{name:norm(name),kw:norm(s.dataset.kw||''),pat:norm(pat),tb:norm(tb),sm:norm(sm),ex:norm(ex)}});
+ })});
+/* ระยะห่างของคำ (พิมพ์ผิดเล็กน้อยยังเจอ) */
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];
+ for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let k=1;k<=b.length;k++){const t=d[k];d[k]=Math.min(d[k]+1,d[k-1]+1,p+(a[i-1]===b[k-1]?0:1));p=t}}return d[b.length]}
+const words=s=>s.split(/[^a-z0-9_\u0E00-\u0E7F]+/).filter(Boolean);
+function fuzzy(tok,text){if(tok.length<4)return false;const tol=tok.length>=7?2:1;
+ return words(text).some(w=>w.length>=3&&(lev(tok,w)<=tol||(w.length>tok.length&&lev(tok,w.slice(0,tok.length))<=tol)))}
+const W={name:10,kw:8,pat:6,tb:4,sm:4,ex:2};
+
+function score(e,q){const toks=q.split(' ').filter(Boolean);let total=0,hit=0;
+ if(e.f.name===q)total+=40;else if(e.f.name.startsWith(q))total+=20;
+ for(const t of toks){let best=0;
+  for(const k in W){const txt=e.f[k];let s=0;
+   if(txt.includes(t))s=(k==='name'&&!e.f.name.startsWith(t)?.4:1)*W[k]*((k==='name'&&(e.f.name===t||e.f.name.startsWith(t)))||(k==='kw'&&words(txt).includes(t))?2:1);
+   else if(fuzzy(t,txt))s=W[k]*.5;
+   best+=s}
+  if(best){total+=best;hit++}}
+ return hit?total*Math.pow(hit/toks.length,2):0}   // เจอครบทุกคำได้คะแนนเต็ม
+let hits=[],sel=-1;
+const pick=(e,q)=>{const ts=q.split(' ');return e.lines.find(l=>ts.some(t=>norm(l).includes(t)))||e.lines[0]};
+function render(){
+ const q=norm(inp.value);if(!q){res.hidden=true;hits=[];return}
+ hits=IDX.map(e=>({e,s:score(e,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3).map(x=>x.e);sel=hits.length?0:-1;
+ res.innerHTML=hits.length?hits.map((e,i)=>`<button type="button" class="it${i===sel?' on':''}" data-i="${i}"><span class="top"><b>${esc(e.name)}</b><span class="ch">${esc(e.chn)}</span></span><code>${esc(pick(e,q))}</code><span class="sm">${esc(e.sm)}</span></button>`).join(''):'<div class="none">ไม่พบ ลองพิมพ์คำอื่น</div>';
+ res.hidden=false}
+function open(i){const e=hits[i];if(!e)return;res.hidden=true;inp.blur();
+ const t=document.querySelector(`#tabs .t[data-j="${e.j}"]`);if(t)t.click();
+ setTimeout(()=>{const y=e.sec.getBoundingClientRect().top+window.scrollY-(document.getElementById('topbar')||{offsetHeight:0}).offsetHeight-80;
+  window.scrollTo({top:y,behavior:'smooth'});e.sec.classList.remove('syn-hit');void e.sec.offsetWidth;e.sec.classList.add('syn-hit')},500)}
+inp.addEventListener('input',render);
+inp.addEventListener('focus',()=>{if(inp.value)render()});
+inp.addEventListener('keydown',ev=>{
+ if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){if(!hits.length)return;ev.preventDefault();sel=(sel+(ev.key==='ArrowDown'?1:hits.length-1))%hits.length;
+  res.querySelectorAll('.it').forEach((b,i)=>b.classList.toggle('on',i===sel))}
+ else if(ev.key==='Enter'){ev.preventDefault();open(sel<0?0:sel)}
+ else if(ev.key==='Escape'){res.hidden=true;inp.blur()}});
+res.addEventListener('click',ev=>{const b=ev.target.closest('.it');if(b)open(+b.dataset.i)});
+document.addEventListener('click',ev=>{if(!wrap.contains(ev.target))res.hidden=true});
+})();
+</script>
+
+</body>
+</html>
